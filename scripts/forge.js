@@ -177,7 +177,13 @@ function cmdInitArtBible(args) {
   const backMotif = args['back-motif'] || '与正面共享同一套材质与色彩 DNA 的 3:4 绝对对称中心图腾/星盘/空间拱门';
   const taboos = args.taboos || '严禁在画面内画文字/汉字/数字/死边框/六爻线；严禁廉价塑料 3D 光晕；禁止跨风格 i2i 滤镜垫图；人物类默认端庄得体剪裁；禁止覆盖 deck.json 中 locked: true 的已锁定资产';
 
-  const { frameSpec, backSpec } = deriveDynamicSpecs(`${styleName} ${medium} ${palette} ${themeName}`, null);
+  const realStyleSignals = [
+    styleObj ? `${styleObj.name} ${styleObj.medium} ${styleObj.palette}` : (args.style || ''),
+    args.medium || '',
+    args.palette || '',
+    themeObj ? themeObj.name : (args.theme || ''),
+  ].join(' ');
+  const { frameSpec, backSpec } = deriveDynamicSpecs(realStyleSignals, null);
 
   const md = `# 《${title}》美术执行文档（Art Bible）
 
