@@ -39,26 +39,34 @@ Before invoking ANY image-generation engine on a new deck or new style:
 
 1. **Mandatory Lookup 0 — Confirmed `ART_BIBLE.md`（必读已确认的美术执行文档）**:
    - Verify `ART_BIBLE.md` exists and Phase 0 is approved `[x]`. Inherit its exact 5-dimension style rules, color restraint, dynamic `frameSpec`, unified card-back DNA, and taboo list.
-2. **Mandatory Lookup 1 — 64-Hexagram Knowledge Base（必查易理知识库）**:
+2. **Mandatory Lookup 1 — Local Static 64-Hexagram Knowledge Base（必查本地静态易理知识库，保底线）**:
    - Run `node scripts/forge.js query <hexId|name> --mode all`.
    - Extract and ground the prompt in verified facts: exact upper/lower trigrams (`上X下Y`), bottom-to-top 6-line code, Five Elements interaction (`elementRelation`), classical quote, and cross-theme motif anchors (`brief.motifs`).
-   - **Never guess** trigram pairings, hexagram order, or moving-line transitions from memory.
+   - **Local Math Authority**: Never guess trigram pairings, hexagram order, or moving-line transitions from memory, and never let noisy web posts override the verified 64-hexagram / 384-transition math in `knowledge/iching_64.json`.
 
-2. **Mandatory Lookup 2 — Style & Theme Alignment + External Research（必查风格定义 / 必要时先检索资料）**:
-   - If the user names a free-form aesthetic, niche art movement, or cultural reference (e.g., "千禧年梦核泳池", "威尼斯画派油画", "包豪斯海报", "宋代点茶工笔"), **first check `node scripts/forge.js search-style <keyword>`**; if not yet registered or if the Agent needs authentic material/visual vocabulary, **research authentic artistic traits** (medium, brushwork, color restraint, composition tropes) before compiling.
-   - Compile the aesthetic into the **5-Dimension Style Formula** documented in [references/open_style_compiler.md](./references/open_style_compiler.md):
+3. **Mandatory Lookup 2 — Automatic Verified Web Research & Style Compilation（自动联网查找正确资料，拓上限）**:
+   - Keep `knowledge/iching_64.json` as the permanent static backbone, **AND** actively use web search (when online tools are available) in 3 scenarios so the Agent never relies on vague memory:
+     - **Art Style & Medium Research**: When the user asks for any specific visual style, art movement, or material (e.g., "千禧梦核泳池", "伦勃朗油画", "宋代点茶器物", "新艺术运动穆夏", "战国漆器"), search authoritative art/design/museum references for authentic pigments, textures, lighting, and composition vocabulary.
+     - **Cultural / Artifact / Classical Commentary Research**: When deepening a specific hexagram's cultural symbolism, search authoritative classical I-Ching commentaries (`《周易·象传》`) and real museum artifact descriptions (e.g., Shang/Zhou bronze vessels, traditional costume silhouettes) to avoid anachronisms.
+     - **Open-Source Card FX Research**: When extending workbench interactions (foil shaders, pack opening, drag-and-drop), search open-source GitHub / frontend communities for proven implementations.
+   - **Fact-Checking Rules（确保查到“正确资料”的 4 条标准）**:
+     1. Prefer authoritative sources (digital museums, classical text archives, academic/encyclopedia references, established design docs, high-star GitHub repos) over low-quality SEO spam.
+     2. Cross-check uncertain historical or stylistic facts across at least 2 sources.
+     3. Record key verified takeaways and source URLs inside the deck's `ART_BIBLE_<style>.md` (`参考考据与资料来源` section) so future runs inherit verified research instead of re-searching.
+     4. **Offline Fallback**: If the current agent environment has no internet access, gracefully fall back to the local static `knowledge/iching_64.json` + [references/open_style_compiler.md](./references/open_style_compiler.md) without failing.
+   - Compile the final aesthetic into the **5-Dimension Style Formula**:
      `(1) Medium 媒介材质` · `(2) Palette 色彩与留白` · `(3) Composition 构图镜头` · `(4) Linework 线条与光影` · `(5) Dynamic Frame & Unified Back 参数`.
 
-3. **Mandatory Lookup 3 — Anti-Duplicate Lock Check（必查防重绘台账）**:
+4. **Mandatory Lookup 3 — Anti-Duplicate Lock Check（必查防重绘台账）**:
    - Run `node scripts/forge.js compose ... --manifest <deck.json>` (or inspect `<deck.json>`).
    - If a card with the same `(hexId, themeId, styleId)` is marked `"locked": true`, **STOP** and do NOT regenerate unless the user explicitly asks to replace it.
 
-4. **Mandatory Guardrails — Decoupled Full-Bleed Art Contract（必带画面解耦铁律）**:
+5. **Mandatory Guardrails — Decoupled Full-Bleed Art Contract（必带画面解耦铁律）**:
    - Every card-front prompt **MUST** explicitly forbid: in-image text, calligraphy, numbers, hardcoded card borders, 6-Yao lines, and watermarks (`3:4 竖版满出血构图、无文字、无数字、无死边框、无六爻线、无水印`).
    - Why: accurate hexagram names, upper/lower trigram badges, and live 6-Yao moving-line bars are rendered dynamically by the parametric SVG frame layer.
    - When generating parallel style suites for the same hexagram, always use fresh `t2i` (never cross-style `i2i` filter swaps). For human characters, default to tasteful, modest couture unless the user specifies otherwise.
 
-5. **Mandatory Companion Spec — Dynamic Frame & Unified Card Back（必配同风格动态边框 + 统一牌背）**:
+6. **Mandatory Companion Spec — Dynamic Frame & Unified Card Back（必配同风格动态边框 + 统一牌背）**:
    - **Dynamic Frame (`frameSpec`)**: Derive a bespoke `frameSpec` JSON (`shape`, `borderStyle`, `primaryColor`, `secondaryColor`, `plateTone`, `cornerMotif`, `fontStyle`, `topEmblem`) tailored specifically to this card's **visual style AND hexagram content** — do NOT force every deck into one fixed frame template.
    - **Unified Card Back (`compose-back`)**: Every deck/style suite MUST have a **unified style-matched card back** sharing the exact medium, palette, and texture DNA of the front cards. Run `node scripts/forge.js compose-back ...` to generate a matching card-back prompt (and register it in `deck.cardBacks` so the user can freely select or swap backs in the studio).
 
