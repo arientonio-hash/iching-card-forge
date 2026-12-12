@@ -1,14 +1,11 @@
 #!/usr/bin/env node
 /**
- * I-Ching Card Forge · Clean-Slate Dynamic Showcase & No-Repeat Draw Studio (V2)
+ * I-Ching Card Forge · Structured Clean-Slate Studio & No-Repeat Draw Engine (V2.2)
  *
- * Key V2 Guarantees:
- *   1. Clean-Slate Opening: zero pre-baked hardcoded styles when built with an empty deck.
- *   2. Dynamic Style- & Content-Driven SVG Frames (parametric frameSpec + live studio customizer).
- *   3. Unified Style-Matched Card Backs (auto-synced to deck palette or custom uploaded/generated image).
- *   4. Strict No-Repeat Deck Draw (draw-without-replacement + drawn history + reshuffle).
- *   5. 5-tier Holographic Foil / 3D Parallax, Arched Fan Hand, 64-Hexagram 384 Moving-Line Inspector,
- *      in-browser deck.json import/export, and zero external runtime dependencies.
+ * Structured 3-Column Control Bar (clean, orderly, 100% data-driven — zero hardcoded styles):
+ *   Col 1: 1. 卦象与风格专场切换 (Views + Auto-grouped Hexagram & Style filter pills + Card Backs gallery)
+ *   Col 2: 2. 统一牌背自由换装 & 动态卡框 / 闪膜切换 (Deck-matched unified backs + Dynamic frame/foil controls)
+ *   Col 3: 3. 当前卦象 · 动爻变卦实时模拟 (Live 6-Yao moving-line buttons linked across all styles for ANY of the 64 hexagrams!)
  *
  * Usage:
  *   node scripts/build_showcase.js [--manifest examples/empty_deck.json] [--out dist/showcase.html]
@@ -59,107 +56,137 @@ const html = `<!DOCTYPE html>
 <title>${normalizedManifest.title || 'I-Ching Card Forge · 开放式防重复抽卡工作台'}</title>
 <style>
   :root {
-    --bg: #080b12;
-    --panel: rgba(15, 19, 31, 0.92);
-    --border: rgba(212, 180, 102, 0.28);
-    --gold: #dec078;
-    --gold-hi: #fff2c2;
-    --bone: #f2ece0;
-    --muted: #98a4be;
+    --bg: #080b14;
+    --panel: rgba(15, 20, 34, 0.92);
+    --border: rgba(218, 178, 84, 0.32);
+    --gold: #dfc074;
+    --gold-hi: #fff2be;
+    --bone: #f2ead8;
+    --muted: #98a5c0;
     --jade: #57e0a0;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; color: var(--bone);
     background:
-      radial-gradient(circle at 20% 8%, rgba(42, 64, 118, 0.22), transparent 46%),
-      radial-gradient(circle at 84% 88%, rgba(130, 62, 54, 0.14), transparent 45%),
-      linear-gradient(180deg, #070910 0%, #0d1220 55%, #07090f 100%);
-    font-family: "Microsoft YaHei", "PingFang SC", "Noto Serif SC", sans-serif;
+      radial-gradient(circle at 50% 10%, rgba(36, 58, 118, 0.30), transparent 52%),
+      radial-gradient(circle at 84% 86%, rgba(150, 56, 46, 0.16), transparent 45%),
+      linear-gradient(180deg, #070912 0%, #0e1324 55%, #070910 100%);
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Serif SC", serif;
     overflow-x: hidden;
   }
-  .wrap { max-width: 1420px; margin: 0 auto; padding: 20px 24px 76px; }
+  .bg-rings {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+    display: grid; place-items: center; opacity: 0.10;
+  }
+  .bg-rings svg { width: 1100px; height: 1100px; animation: slowSpin 110s linear infinite; }
+  @keyframes slowSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .wrap { position: relative; z-index: 2; max-width: 1380px; margin: 0 auto; padding: 20px 24px 74px; }
 
   header {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-    gap: 14px; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 16px;
+    gap: 14px; border-bottom: 1px solid rgba(223,192,116,0.28); padding-bottom: 14px; margin-bottom: 16px;
   }
-  header h1 {
-    margin: 0; font-size: 22px; letter-spacing: 2px;
-    background: linear-gradient(90deg, #fff4cc, #dfc074, #a4d8ff);
+  .title-block h1 {
+    margin: 0; font-size: 22px; letter-spacing: 2.5px;
+    background: linear-gradient(90deg, #fff3c7, #d4a940, #9cd4ff);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
-  header p { margin: 5px 0 0; font-size: 12.5px; color: var(--muted); max-width: 780px; }
+  .title-block p { margin: 5px 0 0; font-size: 12.5px; color: #a7b3cd; max-width: 720px; }
 
+  /* Structured 3-Column Primary Control Bar */
   .toolbar {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 12px; margin-bottom: 16px;
+    display: grid; grid-template-columns: repeat(3, minmax(290px, 1fr));
+    gap: 14px; margin-bottom: 16px;
   }
-  .ctrl {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 11px 14px; backdrop-filter: blur(8px);
+  @media (max-width: 1020px) { .toolbar { grid-template-columns: 1fr; } }
+
+  .ctrl-box {
+    background: var(--panel); border: 1px solid rgba(212,169,64,0.34);
+    border-radius: 10px; padding: 12px 14px; backdrop-filter: blur(10px);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.40);
+    display: flex; flex-direction: column; gap: 8px;
   }
-  .ctrl h3 { margin: 0 0 8px; font-size: 11.5px; color: var(--gold); letter-spacing: 1.3px; }
-  .btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ctrl-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .ctrl-box h3 { margin: 0; font-size: 12.5px; letter-spacing: 1.3px; color: var(--gold); }
+  .sub-label { font-size: 10.5px; color: #8c98b4; letter-spacing: 0.6px; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
   .pill, select.ctrl-input, input.ctrl-input {
-    padding: 6px 11px; border-radius: 6px; font-size: 12px;
-    border: 1px solid rgba(212,180,102,0.34); background: rgba(22,28,44,0.88);
-    color: #dfe6f5; font-family: inherit; transition: all 0.16s;
+    padding: 5.5px 10.5px; border-radius: 5px; font-size: 12px;
+    border: 1px solid rgba(212,169,64,0.34); background: rgba(24,30,48,0.85);
+    color: #d7deee; transition: all 0.16s; font-family: inherit;
   }
   .pill { cursor: pointer; }
   .pill:hover { border-color: var(--gold-hi); color: #fff; }
   .pill.active {
-    background: linear-gradient(135deg, rgba(212,180,102,0.36), rgba(138,100,32,0.56));
-    border-color: var(--gold-hi); color: #fff9e3; font-weight: bold;
+    background: linear-gradient(135deg, rgba(212,169,64,0.38), rgba(138,100,32,0.58));
+    border-color: var(--gold-hi); color: #fff8df; font-weight: bold;
+    box-shadow: 0 0 12px rgba(212,169,64,0.30);
   }
-  .pill.cta {
-    background: linear-gradient(135deg, #e5ba58, #9d661a); border-color: #fff2be;
-    color: #16100a; font-weight: bold;
+  .pill.gacha {
+    background: linear-gradient(135deg, #e2b655, #9c661a);
+    border-color: #fff0b8; color: #16100a; font-weight: bold;
   }
-  .pill.cta:hover { filter: brightness(1.1); box-shadow: 0 0 16px rgba(255,216,120,0.45); }
-  .pill:disabled { opacity: 0.4; cursor: not-allowed; }
-  input[type="color"] { width: 32px; height: 28px; padding: 0; border: 1px solid var(--border); background: transparent; border-radius: 4px; cursor: pointer; }
+  .pill.gacha:hover { filter: brightness(1.12); box-shadow: 0 0 16px rgba(255,215,120,0.50); }
+  .pill:disabled { opacity: 0.42; cursor: not-allowed; }
+  .pill.subtle { font-size: 11.5px; padding: 4.5px 9px; border-color: rgba(212,169,64,0.24); }
+  input[type="color"] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--border); background: transparent; border-radius: 4px; cursor: pointer; }
 
+  /* Compact Anti-Repeat Deck Status Strip */
   .deck-bar {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-    padding: 11px 16px; border-radius: 9px; margin-bottom: 14px;
-    background: rgba(16, 22, 36, 0.88); border: 1px solid rgba(212,180,102,0.36);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 16px; border-radius: 8px; margin-bottom: 14px;
+    background: linear-gradient(90deg, rgba(30,79,168,0.20), rgba(18,22,36,0.90) 55%, rgba(212,169,64,0.14));
+    border: 1px solid rgba(212,169,64,0.34);
   }
-  .deck-bar strong { color: var(--gold-hi); font-size: 14px; }
-  .deck-bar .meta { font-size: 12px; color: var(--muted); }
+  .deck-bar strong { color: var(--gold-hi); font-size: 13.5px; letter-spacing: 0.8px; }
+  .deck-bar .meta { font-size: 12px; color: #aeb9d4; }
   .drawn-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
   .chip {
     font-size: 11px; padding: 3px 9px; border-radius: 99px;
     background: rgba(87,224,160,0.14); color: #9effd0; border: 1px solid rgba(87,224,160,0.42);
   }
 
-  /* Clean Empty State */
-  .empty-canvas {
-    border: 1px dashed rgba(212,180,102,0.42); border-radius: 14px;
-    background: rgba(14, 18, 30, 0.72); padding: 48px 28px; text-align: center;
-    max-width: 820px; margin: 26px auto;
-  }
-  .empty-canvas h2 { margin: 0 0 10px; font-size: 20px; color: var(--gold-hi); letter-spacing: 2px; }
-  .empty-canvas p { margin: 0 auto 22px; max-width: 580px; font-size: 13px; color: #b4bfd6; line-height: 1.75; }
-  .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-
-  /* Collapsible Studio Customizer (Add Card / Dynamic Frame / Unified Back) */
+  /* Collapsible Utility Drawers (Add Card / Dynamic Frame & Unified Back Customizer) */
   .drawer-panel {
-    display: none; background: var(--panel); border: 1px solid rgba(212,180,102,0.44);
-    border-radius: 12px; padding: 16px 18px; margin-bottom: 18px;
+    display: none; background: var(--panel); border: 1px solid rgba(212,169,64,0.45);
+    border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;
   }
   .drawer-panel.show { display: block; }
-  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; align-items: end; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
   .field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #b8c3da; }
 
-  /* Gallery & Fan Hand */
-  .gallery {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(296px, 1fr));
-    gap: 24px; justify-items: center; align-items: start;
+  /* Row Banner per Hexagram Group */
+  .hex-row-section { margin-bottom: 32px; }
+  .row-banner {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 10px 16px; margin-bottom: 16px; border-radius: 8px;
+    background: linear-gradient(90deg, rgba(30,79,168,0.22), rgba(22,20,38,0.88) 55%, rgba(229,85,79,0.18));
+    border: 1px solid rgba(212,169,64,0.36);
   }
-  .gallery.gacha-3 { grid-template-columns: repeat(3, minmax(280px, 1fr)); }
-  @media (max-width: 960px) { .gallery.gacha-3 { grid-template-columns: 1fr; } }
+  .row-banner strong { font-size: 15.5px; color: var(--gold-hi); letter-spacing: 1.8px; }
+  .row-banner span { font-size: 12px; color: #d1d8e8; }
+
+  /* Clean Empty State */
+  .empty-canvas {
+    border: 1px dashed rgba(212,169,64,0.40); border-radius: 14px;
+    background: rgba(14, 18, 30, 0.72); padding: 48px 28px; text-align: center;
+    max-width: 820px; margin: 22px auto;
+  }
+  .empty-canvas h2 { margin: 0 0 10px; font-size: 19px; color: var(--gold-hi); letter-spacing: 2px; }
+  .empty-canvas p { margin: 0 auto 22px; max-width: 590px; font-size: 13px; color: #b4bfd6; line-height: 1.75; }
+
+  /* Galleries & Fan Hand */
+  .gallery-3col {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(296px, 1fr));
+    gap: 24px; align-items: start; justify-items: center;
+  }
+  .gallery-3col.gacha-3 { grid-template-columns: repeat(3, minmax(280px, 1fr)); }
+  @media (max-width: 960px) { .gallery-3col.gacha-3 { grid-template-columns: 1fr; } }
 
   .fan-stage {
     position: relative; min-height: 520px; display: flex; justify-content: center; align-items: center;
@@ -173,7 +200,7 @@ const html = `<!DOCTYPE html>
 
   /* Card 3D & Holographic Foil Engine */
   .card-slot { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 300px; }
-  .card-meta { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 12px; gap: 6px; }
+  .card-meta { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 12px; gap: 6px; padding: 0 2px; }
   .badge {
     font-size: 10.5px; padding: 2px 8px; border-radius: 99px; font-weight: bold;
     border: 1px solid rgba(255,232,168,0.48); background: rgba(212,169,64,0.18); color: #fff2c4; white-space: nowrap;
@@ -192,7 +219,7 @@ const html = `<!DOCTYPE html>
   .card-face {
     position: absolute; inset: 0; backface-visibility: hidden;
     border-radius: 15px; overflow: hidden;
-    box-shadow: 0 22px 46px rgba(0,0,0,0.72), 0 0 20px rgba(212,180,102,0.16);
+    box-shadow: 0 22px 46px rgba(0,0,0,0.72), 0 0 20px rgba(212,169,64,0.18);
   }
   .card-front { background: #0c101c; transform-style: preserve-3d; }
   .card-back { transform: rotateY(180deg); background: #080b12; }
@@ -255,81 +282,107 @@ const html = `<!DOCTYPE html>
 
   .card-note { font-size: 11.5px; color: var(--muted); text-align: center; line-height: 1.45; }
 
-  /* Inspector & Matrix */
+  /* Inspector & 64 Matrix */
   .inspector {
     margin-top: 22px; background: var(--panel); border: 1px solid var(--border);
-    border-radius: 12px; padding: 16px 18px; display: none;
+    border-radius: 10px; padding: 15px 18px; display: none;
   }
   .inspector.show { display: block; }
   .insp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   @media (max-width: 900px) { .insp-grid { grid-template-columns: 1fr; } }
-  .insp-box { background: rgba(10,14,24,0.75); border: 1px solid rgba(212,180,102,0.22); border-radius: 8px; padding: 12px 14px; font-size: 12.5px; line-height: 1.65; }
+  .insp-box { background: rgba(10,14,24,0.75); border: 1px solid rgba(212,169,64,0.22); border-radius: 8px; padding: 12px 14px; font-size: 12.5px; line-height: 1.65; }
   .insp-box h4 { margin: 0 0 8px; color: var(--gold-hi); font-size: 13.5px; }
 
   .matrix-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
   .m-cell {
-    background: rgba(16,21,36,0.86); border: 1px solid rgba(212,180,102,0.18);
-    border-radius: 7px; padding: 7px 9px; font-size: 11px;
+    background: rgba(16,21,36,0.86); border: 1px solid rgba(212,169,64,0.18);
+    border-radius: 7px; padding: 7px 9px; font-size: 11px; cursor: pointer;
   }
+  .m-cell:hover { border-color: var(--gold); }
   .m-cell.has-card { border-color: rgba(130,205,255,0.65); background: rgba(20,32,58,0.88); }
   .m-cell.is-locked { border-color: rgba(87,224,160,0.78); background: rgba(18,44,46,0.90); }
 </style>
 </head>
 <body>
+
+<div class="bg-rings">
+  <svg viewBox="0 0 800 800" fill="none">
+    <circle cx="400" cy="400" r="360" stroke="#d4a940" stroke-width="1.4" stroke-dasharray="10 8"/>
+    <circle cx="400" cy="400" r="290" stroke="#d4a940" stroke-width="1"/>
+    <circle cx="400" cy="400" r="220" stroke="#6fe7ff" stroke-width="1" stroke-dasharray="4 8"/>
+  </svg>
+</div>
+
 <div class="wrap">
   <header>
-    <div>
+    <div class="title-block">
       <h1 id="deckTitle">${normalizedManifest.title || 'I-Ching Card Forge · 开放式防重复抽卡工作台'}</h1>
-      <p id="deckDesc">${normalizedManifest.description || '干净零预设自由工作台：导入或生成任意风格卡组，自动匹配动态边框与统一风格牌背。'}</p>
+      <p id="deckDesc">${normalizedManifest.description || '干净零预设自由工作台：按卦象与风格有条理陈列，动态生成配套边框与统一牌背，支持防重复无放回抽牌与全 64 卦动爻联动。'}</p>
     </div>
-    <div class="btn-row">
-      <button class="pill cta" id="draw3Btn">✦ 防重复三连抽</button>
-      <button class="pill" id="draw1Btn">🎴 抽 1 张</button>
-      <button class="pill" id="reshuffleBtn">↺ 重新洗牌</button>
-      <button class="pill" id="flipAllBtn">⟲ 全部翻面</button>
+    <div class="btn-group">
+      <label class="pill subtle" style="display:inline-flex;align-items:center;gap:4px;">
+        📂 导入 deck.json
+        <input type="file" id="importDeckInput" accept=".json" style="display:none;" />
+      </label>
+      <button class="pill subtle" id="toggleAddBtn">➕ 添卡</button>
+      <button class="pill subtle" id="exportDeckBtn">💾 导出</button>
+      <button class="pill gacha" id="draw3Btn">✦ 防重复三连抽</button>
+      <button class="pill" id="draw1Btn">🎴 单抽</button>
+      <button class="pill" id="reshuffleBtn">↺ 洗牌</button>
+      <button class="pill" id="flipAllBtn">⟲ 翻面</button>
     </div>
   </header>
 
+  <!-- STRUCTURED 3-COLUMN PRIMARY CONTROL BAR -->
   <div class="toolbar">
-    <div class="ctrl">
-      <h3>1. 工作台视图</h3>
-      <div class="btn-row" id="modeBtns">
-        <button class="pill active" data-mode="gallery">🃏 卡池陈列</button>
+    <!-- Column 1 -->
+    <div class="ctrl-box">
+      <div class="ctrl-head">
+        <h3>1. 卦象与风格专场切换</h3>
+        <span class="sub-label" id="poolCountLabel">0 张卡</span>
+      </div>
+      <div class="btn-group" id="modeBtns">
+        <button class="pill active" data-mode="gallery">★ 按卦分组全览</button>
         <button class="pill" data-mode="fan">🪭 扇形手牌</button>
         <button class="pill" data-mode="gacha">✦ 防重复抽牌台</button>
-        <button class="pill" data-mode="matrix">📋 64 卦覆盖矩阵</button>
+        <button class="pill" data-mode="backs">★ 牌背特写</button>
+        <button class="pill" data-mode="matrix">📋 64 卦矩阵</button>
       </div>
+      <div class="btn-group" id="dynamicScopeBtns"></div>
     </div>
-    <div class="ctrl">
-      <h3>2. 卡组管理 &amp; 高自由度定制工坊</h3>
-      <div class="btn-row">
-        <label class="pill" style="display:inline-flex;align-items:center;gap:4px;">
-          📂 导入 deck.json
-          <input type="file" id="importDeckInput" accept=".json" style="display:none;" />
-        </label>
-        <button class="pill" id="toggleAddBtn">➕ 添卡 / 试玩</button>
-        <button class="pill" id="toggleStyleBtn">🎨 边框与统一牌背工坊</button>
-        <button class="pill" id="exportDeckBtn">💾 导出 deck.json</button>
+
+    <!-- Column 2 -->
+    <div class="ctrl-box">
+      <div class="ctrl-head">
+        <h3>2. 统一牌背自由换装 &amp; 动态卡框 / 闪膜切换</h3>
+        <button class="pill subtle" id="toggleStyleBtn">🎨 精细调框</button>
       </div>
-    </div>
-    <div class="ctrl">
-      <h3>3. 全息闪膜与 3D 破框体验（可选叠加）</h3>
-      <div class="btn-row" id="foilBtns">
-        <button class="pill active" data-foil="auto">跟随卡面设置</button>
+      <div class="btn-group" id="backBtns"></div>
+      <div class="btn-group" id="foilBtns">
+        <button class="pill active" data-foil="auto">闪膜跟随卡面</button>
         <button class="pill" data-foil="matte">哑光</button>
-        <button class="pill" data-foil="cosmos">银河星闪</button>
-        <button class="pill" data-foil="gold">鎏金浮雕</button>
-        <button class="pill" data-foil="rainbow">彩虹异化</button>
+        <button class="pill" data-foil="gold">鎏金闪</button>
+        <button class="pill" data-foil="cosmos">银河闪</button>
+        <button class="pill" data-foil="rainbow">彩虹闪</button>
         <button class="pill" data-foil="alt-parallax">3D 破框</button>
       </div>
     </div>
+
+    <!-- Column 3 -->
+    <div class="ctrl-box">
+      <div class="ctrl-head">
+        <h3 id="yaoBoxTitle">3. 当前卦象 · 动爻变卦实时模拟</h3>
+        <select class="ctrl-input" id="yaoHexSelect" style="padding:3px 7px;font-size:11px;max-width:138px;"></select>
+      </div>
+      <div class="btn-group" id="yaoBtns"></div>
+    </div>
   </div>
 
-  <!-- Collapsible Panel A: Add Card Dynamically -->
+  <!-- Collapsible Drawer A: Add Card -->
   <div class="drawer-panel" id="addCardPanel">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <strong style="color:var(--gold-hi);font-size:14px;">➕ 向当前工作台添加卡牌（自动按所选卦象与风格推导配套边框）</strong>
-      <button class="pill" onclick="document.getElementById('addCardPanel').classList.remove('show')">收起</button>
+      <strong style="color:var(--gold-hi);font-size:13.5px;">➕ 添加卡牌（自动按所选卦象色相与风格生成动态边框）</strong>
+      <button class="pill subtle" onclick="document.getElementById('addCardPanel').classList.remove('show')">收起</button>
     </div>
     <div class="form-grid">
       <div class="field">
@@ -337,7 +390,7 @@ const html = `<!DOCTYPE html>
         <select class="ctrl-input" id="addHexSelect"></select>
       </div>
       <div class="field">
-        <label>自定义风格 / 题材标签（自由输入）</label>
+        <label>风格 / 题材标签（自由输入）</label>
         <input class="ctrl-input" id="addStyleInput" placeholder="如：梦核泳池 / 伦勃朗油画 / 黑金线雕" />
       </div>
       <div class="field">
@@ -355,20 +408,20 @@ const html = `<!DOCTYPE html>
         </select>
       </div>
       <div class="field">
-        <button class="pill cta" id="confirmAddCardBtn">✓ 加入防重复牌堆</button>
+        <button class="pill gacha" id="confirmAddCardBtn">✓ 加入防重复牌堆</button>
       </div>
     </div>
   </div>
 
-  <!-- Collapsible Panel B: Dynamic Frame & Unified Card Back Studio -->
+  <!-- Collapsible Drawer B: Fine Frame & Unified Back Customizer -->
   <div class="drawer-panel" id="styleStudioPanel">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <strong style="color:var(--gold-hi);font-size:14px;">🎨 动态边框 &amp; 统一风格牌背工坊（实时适配任意自定义风格）</strong>
-      <button class="pill" onclick="document.getElementById('styleStudioPanel').classList.remove('show')">收起</button>
+      <strong style="color:var(--gold-hi);font-size:13.5px;">🎨 动态边框 &amp; 统一牌背精细定制工坊</strong>
+      <button class="pill subtle" onclick="document.getElementById('styleStudioPanel').classList.remove('show')">收起</button>
     </div>
-    <div class="form-grid" style="margin-bottom:12px;">
+    <div class="form-grid" style="margin-bottom:10px;">
       <div class="field">
-        <label>边框造型（按风格自由选）</label>
+        <label>边框造型</label>
         <select class="ctrl-input" id="fsShape">
           <option value="rounded">圆润典雅 (rounded)</option>
           <option value="chamfered">切角几何 (chamfered)</option>
@@ -380,46 +433,42 @@ const html = `<!DOCTYPE html>
       <div class="field">
         <label>角饰符号</label>
         <select class="ctrl-input" id="fsCorner">
-          <option value="gem">上下卦釉色宝石 (gem)</option>
-          <option value="seal">上下卦古印方章 (seal)</option>
-          <option value="star">星芒徽记 (star)</option>
-          <option value="bracket">现代角标 (bracket)</option>
-          <option value="dot">极简圆点 (dot)</option>
-          <option value="none">极简无角饰 (none)</option>
+          <option value="gem">上下卦釉色宝石</option>
+          <option value="seal">上下卦古印方章</option>
+          <option value="star">星芒徽记</option>
+          <option value="bracket">现代角标</option>
+          <option value="dot">极简圆点</option>
+          <option value="none">无角饰</option>
         </select>
       </div>
       <div class="field">
-        <label>底部铭牌基调</label>
+        <label>铭牌基调</label>
         <select class="ctrl-input" id="fsPlateTone">
-          <option value="dark">深邃暗底 (dark)</option>
-          <option value="light">温润浅底 (light)</option>
-          <option value="frosted">半透磨砂 (frosted)</option>
+          <option value="dark">深邃暗底</option>
+          <option value="light">温润浅底</option>
+          <option value="frosted">半透磨砂</option>
         </select>
       </div>
       <div class="field">
         <label>字体气质</label>
         <select class="ctrl-input" id="fsFont">
           <option value="serif">东方衬线 / 楷宋</option>
-          <option value="sans">现代极简无衬线</option>
-          <option value="mono">机械等宽 / 赛博</option>
+          <option value="sans">现代无衬线</option>
+          <option value="mono">机械等宽</option>
         </select>
       </div>
       <div class="field">
         <label>主框色 / 辅色</label>
-        <div class="btn-row">
+        <div class="btn-group">
           <input type="color" id="fsPrimary" value="#E8C66D" title="边框主色" />
-          <input type="color" id="fsSecondary" value="#1E4FA8" title="辅助点缀色" />
-          <button class="pill" id="applyFrameAllBtn">套用到全卡组</button>
+          <input type="color" id="fsSecondary" value="#1E4FA8" title="辅助色" />
+          <button class="pill" id="applyFrameAllBtn">套用到当前范围</button>
         </div>
       </div>
     </div>
-    <div style="border-top:1px solid rgba(212,180,102,0.22);padding-top:10px;" class="form-grid">
+    <div style="border-top:1px solid rgba(212,169,64,0.22);padding-top:10px;" class="form-grid">
       <div class="field">
-        <label>当前整副牌【统一牌背】选择</label>
-        <select class="ctrl-input" id="unifiedBackSelect"></select>
-      </div>
-      <div class="field">
-        <label>动态矢量牌背纹样（无图时自动同色统一）</label>
+        <label>无图牌背动态纹样（自动同步主框色）</label>
         <select class="ctrl-input" id="backPatternSelect">
           <option value="astrolabe">浑天星盘 (astrolabe)</option>
           <option value="arch">拱门空间 (arch)</option>
@@ -429,26 +478,25 @@ const html = `<!DOCTYPE html>
         </select>
       </div>
       <div class="field">
-        <label>上传自定义统一牌背图（全套自动统一）</label>
+        <label>上传自定义统一牌背图（自动加入上方第 2 栏）</label>
         <input class="ctrl-input" type="file" id="uploadBackInput" accept="image/*" />
       </div>
     </div>
   </div>
 
   <div class="deck-bar">
-    <strong id="deckStatus">防重复无放回牌堆：当前 0 / 0 张</strong>
-    <span class="meta" id="deckMeta">干净空白工作台 · 抽牌严格不重复直至重新洗牌 · 所有边框与统一牌背随你的风格动态生成</span>
+    <strong id="deckStatus">防重复无放回牌堆：当前 0 张（干净空工作台）</strong>
+    <span class="meta">1. 选专场 → 2. 换牌背与动态边框 → 3. 实时演练动爻变卦 ｜ 抽牌严格不重复直至重新洗牌</span>
   </div>
   <div class="drawn-chips" id="drawnChips"></div>
 
   <div id="stageRoot"></div>
 
   <div class="inspector" id="inspector">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <strong id="inspTitle" style="font-size:16px;color:var(--gold-hi);letter-spacing:1.2px;"></strong>
-      <button class="pill" onclick="document.getElementById('inspector').classList.remove('show')">✕ 收起</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong id="inspTitle" style="font-size:15.5px;color:var(--gold-hi);letter-spacing:1.2px;"></strong>
+      <button class="pill subtle" onclick="document.getElementById('inspector').classList.remove('show')">✕ 收起易理详情</button>
     </div>
-    <div class="btn-row" id="inspYaoBtns" style="margin-bottom:12px;"></div>
     <div class="insp-grid" id="inspBody"></div>
   </div>
 </div>
@@ -461,14 +509,20 @@ const HEX_BY_ID = {};
 KB.hexagrams.forEach(h => { HEX_BY_ID[h.id] = h; });
 
 let currentMode = 'gallery';
+let scopeFilter = 'all'; // 'all' | 'hex:<id>' | 'style:<styleId>'
 let foilOverride = 'auto';
+let activeBackId = MANIFEST.defaultBack || '';
+let defaultBackPattern = 'astrolabe';
 let flippedSet = new Set();
-let movingLineByUid = {};
+
+// Live moving-line state per hexagramId (-1 = 本卦, 0..5 = moving line 1..6)
+let movingLineByHex = {};
+let activeYaoHexId = 63;
+
+// Strict No-Repeat Deck Draw State
 let remainingUids = [];
 let drawnHistory = [];
 let lastDrawnUids = [];
-let activeBackId = MANIFEST.defaultBack || '';
-let defaultBackPattern = 'astrolabe';
 
 function shuffle(arr) {
   const a = arr.slice();
@@ -491,8 +545,9 @@ function updateDeckBar() {
   const rem = remainingUids.length;
   document.getElementById('deckTitle').textContent = MANIFEST.title || 'I-Ching Card Forge · 开放式防重复抽卡工作台';
   document.getElementById('deckDesc').textContent = MANIFEST.description || '';
+  document.getElementById('poolCountLabel').textContent = total + ' 张卡';
   document.getElementById('deckStatus').textContent = total === 0
-    ? '防重复无放回牌堆：当前 0 张（干净空工作台，等待导入或由智能体生成卡组）'
+    ? '防重复无放回牌堆：当前 0 张（干净空工作台，等待导入或由智能体写入卡组）'
     : '防重复无放回牌堆：剩余 ' + rem + ' / ' + total + ' 张（本轮已抽 ' + drawnHistory.length + ' 张，绝不重复）';
   document.getElementById('draw3Btn').disabled = rem === 0;
   document.getElementById('draw1Btn').disabled = rem === 0;
@@ -503,7 +558,7 @@ function updateDeckBar() {
   if (!drawnHistory.length) {
     chips.innerHTML = '';
   } else {
-    chips.innerHTML = '<span style="font-size:11.5px;color:#98a4be;align-self:center;">本轮已抽（防重复锁定）：</span>' +
+    chips.innerHTML = '<span style="font-size:11.5px;color:#98a5c0;align-self:center;">本轮已抽（防重复锁定）：</span>' +
       drawnHistory.map((uid, i) => {
         const c = MANIFEST.cards.find(x => x.uid === uid);
         if (!c) return '';
@@ -513,30 +568,112 @@ function updateDeckBar() {
   }
 }
 
-function populateSelects() {
-  const hexSel = document.getElementById('addHexSelect');
-  if (!hexSel.options.length) {
-    KB.hexagrams.forEach(h => {
-      const opt = document.createElement('option');
-      opt.value = h.id;
-      opt.textContent = \`No.\${h.code} \${h.name} \${h.symbol}（上\${h.upper}下\${h.lower}）\`;
-      hexSel.appendChild(opt);
-    });
-    hexSel.value = '63';
+function getFilteredCards() {
+  const cards = MANIFEST.cards || [];
+  if (scopeFilter === 'all') return cards;
+  if (scopeFilter.startsWith('hex:')) {
+    const id = parseInt(scopeFilter.slice(4), 10);
+    return cards.filter(c => c.hexId === id);
   }
-  const backSel = document.getElementById('unifiedBackSelect');
-  backSel.innerHTML = '';
-  const autoOpt = document.createElement('option');
-  autoOpt.value = '';
-  autoOpt.textContent = '✨ 自动同步当前边框主色调（动态统一矢量牌背）';
-  backSel.appendChild(autoOpt);
-  (MANIFEST.cardBacks || []).forEach(b => {
-    const opt = document.createElement('option');
-    opt.value = b.id;
-    opt.textContent = (b.image ? '🖼 ' : '✦ ') + b.name + ' [' + b.id + ']';
-    backSel.appendChild(opt);
+  if (scopeFilter.startsWith('style:')) {
+    const st = scopeFilter.slice(6);
+    return cards.filter(c => c.styleId === st);
+  }
+  return cards;
+}
+
+/* Column 1 dynamic scope pills (auto-built from current deck, ZERO hardcoded presets!) */
+function renderScopePills() {
+  const box = document.getElementById('dynamicScopeBtns');
+  const cards = MANIFEST.cards || [];
+  if (!cards.length) {
+    box.innerHTML = '<span class="sub-label">导入或添卡后，此处自动按卦象与风格生成专场按钮</span>';
+    return;
+  }
+  const hexIds = [...new Set(cards.map(c => c.hexId))].sort((a, b) => a - b);
+  const styles = [...new Set(cards.map(c => c.styleId))];
+
+  let html = \`<button class="pill subtle \${scopeFilter === 'all' ? 'active' : ''}" data-scope="all">全部 (\${cards.length})</button>\`;
+  hexIds.forEach(id => {
+    const h = HEX_BY_ID[id];
+    const k = 'hex:' + id;
+    html += \`<button class="pill subtle \${scopeFilter === k ? 'active' : ''}" data-scope="\${k}">No.\${h.code} \${h.name}</button>\`;
   });
-  backSel.value = activeBackId || '';
+  if (styles.length > 1) {
+    styles.forEach(st => {
+      const k = 'style:' + st;
+      html += \`<button class="pill subtle \${scopeFilter === k ? 'active' : ''}" data-scope="\${k}">风格：\${st}</button>\`;
+    });
+  }
+  box.innerHTML = html;
+}
+
+/* Column 2 dynamic unified card back switcher */
+function renderBackPills() {
+  const box = document.getElementById('backBtns');
+  const backs = MANIFEST.cardBacks || [];
+  let html = \`<button class="pill subtle \${activeBackId === '' ? 'active' : ''}" data-back="">按卡面同色自动统一</button>\`;
+  backs.forEach(b => {
+    html += \`<button class="pill subtle \${activeBackId === b.id ? 'active' : ''}" data-back="\${b.id}">\${b.image ? '🖼 ' : '✦ '}\${b.name}</button>\`;
+  });
+  html += \`<button class="pill subtle" id="quickUploadBackBtn">+ 上传牌背</button>\`;
+  box.innerHTML = html;
+  const qb = document.getElementById('quickUploadBackBtn');
+  if (qb) qb.onclick = () => document.getElementById('uploadBackInput').click();
+}
+
+/* Column 3 live 6-Yao moving-line simulator (works for ALL 64 hexagrams!) */
+function renderYaoBar() {
+  const sel = document.getElementById('yaoHexSelect');
+  const cards = MANIFEST.cards || [];
+  const deckHexIds = [...new Set(cards.map(c => c.hexId))].sort((a, b) => a - b);
+  const optionsIds = deckHexIds.length ? deckHexIds : KB.hexagrams.map(h => h.id);
+
+  if (!optionsIds.includes(activeYaoHexId)) activeYaoHexId = optionsIds[0];
+
+  sel.innerHTML = '';
+  optionsIds.forEach(id => {
+    const h = HEX_BY_ID[id];
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = \`No.\${h.code} \${h.name} \${h.symbol}\`;
+    sel.appendChild(opt);
+  });
+  sel.value = String(activeYaoHexId);
+
+  const h = HEX_BY_ID[activeYaoHexId];
+  const mIdx = typeof movingLineByHex[h.id] === 'number' ? movingLineByHex[h.id] : -1;
+  const countSameHex = cards.filter(c => c.hexId === h.id).length;
+  document.getElementById('yaoBoxTitle').textContent =
+    \`3. \${h.name} · 动爻变卦实时模拟\${countSameHex > 1 ? '（' + countSameHex + ' 风格联动）' : ''}\`;
+
+  const box = document.getElementById('yaoBtns');
+  box.innerHTML = '';
+  const mkBtn = (label, idx) => {
+    const b = document.createElement('button');
+    b.className = 'pill subtle' + (mIdx === idx ? ' active' : '');
+    b.textContent = label;
+    b.onclick = () => {
+      movingLineByHex[h.id] = idx;
+      renderYaoBar();
+      renderStage();
+    };
+    box.appendChild(b);
+  };
+  mkBtn('本卦·' + h.name, -1);
+  h.deep.movingLines.forEach(ml => mkBtn(ml.lineTitle + '·' + ml.toName, ml.lineIndex));
+}
+
+function populateAddHexSelect() {
+  const hexSel = document.getElementById('addHexSelect');
+  if (hexSel.options.length) return;
+  KB.hexagrams.forEach(h => {
+    const opt = document.createElement('option');
+    opt.value = h.id;
+    opt.textContent = \`No.\${h.code} \${h.name} \${h.symbol}（上\${h.upper}下\${h.lower}）\`;
+    hexSel.appendChild(opt);
+  });
+  hexSel.value = '63';
 }
 
 function deriveFrameFromHexAndText(hex, styleText) {
@@ -568,7 +705,7 @@ function deriveFrameFromHexAndText(hex, styleText) {
 
 function getEffectiveHex(card) {
   const base = HEX_BY_ID[card.hexId];
-  const mIdx = movingLineByUid[card.uid];
+  const mIdx = movingLineByHex[card.hexId];
   if (typeof mIdx === 'number' && mIdx >= 0 && mIdx <= 5) {
     const ml = base.deep.movingLines[mIdx];
     const target = HEX_BY_ID[ml.toId];
@@ -698,17 +835,16 @@ function buildNeutralPlaceholderArt(card, effHex) {
   </svg>\`;
 }
 
-function buildUnifiedCardBackHTML(card) {
-  // Priority: active deck-wide back -> card.back -> dynamic auto-matched vector back synced to frameSpec
-  const chosenId = activeBackId || card.back || MANIFEST.defaultBack || '';
-  const backObj = (MANIFEST.cardBacks || []).find(b => b.id === chosenId);
+function buildUnifiedCardBackHTML(card, forceBackObj) {
+  const chosenId = forceBackObj ? forceBackObj.id : (activeBackId || (card && card.back) || MANIFEST.defaultBack || '');
+  const backObj = forceBackObj || (MANIFEST.cardBacks || []).find(b => b.id === chosenId);
 
   if (backObj && backObj.image) {
     return \`<img class="back-img" src="\${backObj.image}" alt="\${backObj.name}" />\`;
   }
 
   const refSpec = (backObj && backObj.backSpec) || {};
-  const fs = card.frameSpec || {};
+  const fs = (card && card.frameSpec) || {};
   const isLight = refSpec.tone ? refSpec.tone === 'light' : fs.plateTone === 'light';
   const bg = refSpec.bgColor || (isLight ? '#F4F0E6' : '#080B12');
   const pCol = refSpec.primaryColor || fs.primaryColor || '#E8C66D';
@@ -777,9 +913,10 @@ function createCardElement(card) {
         </div>
       </div>
     </div>
-    <div class="btn-row" style="justify-content:center;">
-      <button class="pill" data-inspect="\${card.uid}">🔍 易理 &amp; 6 动爻</button>
-      <button class="pill" data-del="\${card.uid}" title="从当前工作台移除">✕</button>
+    <div class="btn-group" style="justify-content:center;">
+      <button class="pill subtle" data-inspect="\${card.uid}">🔍 易理考据</button>
+      <button class="pill subtle" data-focus-yao="\${card.hexId}">⚡ 切到第3栏变卦</button>
+      <button class="pill subtle" data-del="\${card.uid}" title="移出工作台">✕</button>
     </div>
     <div class="card-note">\${card.note || card.subtitle || ''}</div>
   \`;
@@ -821,34 +958,26 @@ function createCardElement(card) {
     c3d.style.transform = backShown ? 'rotateY(180deg)' : 'rotateY(0deg)';
   });
 
-  slot.querySelector('[data-inspect]').onclick = e => { e.stopPropagation(); openInspector(card.uid); };
+  slot.querySelector('[data-inspect]').onclick = e => { e.stopPropagation(); openInspector(card.hexId); };
+  slot.querySelector('[data-focus-yao]').onclick = e => {
+    e.stopPropagation();
+    activeYaoHexId = card.hexId;
+    renderYaoBar();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   slot.querySelector('[data-del]').onclick = e => {
     e.stopPropagation();
     MANIFEST.cards = MANIFEST.cards.filter(c => c.uid !== card.uid);
     resetDeck();
-    renderStage();
+    renderAll();
   };
   return slot;
 }
 
-function openInspector(uid) {
-  const card = MANIFEST.cards.find(c => c.uid === uid);
-  if (!card) return;
-  const h = HEX_BY_ID[card.hexId];
-  const mIdx = typeof movingLineByUid[uid] === 'number' ? movingLineByUid[uid] : -1;
-  document.getElementById('inspTitle').textContent = \`No.\${h.code} \${h.name} \${h.symbol}（上\${h.upper}下\${h.lower} · \${h.deep.palace}）\`;
-  const yaoBox = document.getElementById('inspYaoBtns');
-  yaoBox.innerHTML = '';
-  const mkBtn = (label, idx) => {
-    const b = document.createElement('button');
-    b.className = 'pill' + (mIdx === idx ? ' active' : '');
-    b.textContent = label;
-    b.onclick = () => { movingLineByUid[uid] = idx; renderStage(); openInspector(uid); };
-    yaoBox.appendChild(b);
-  };
-  mkBtn('本卦·' + h.name, -1);
-  h.deep.movingLines.forEach(ml => mkBtn(ml.lineTitle + '→' + ml.toName, ml.lineIndex));
-
+function openInspector(hexId) {
+  const h = HEX_BY_ID[hexId];
+  if (!h) return;
+  document.getElementById('inspTitle').textContent = \`No.\${h.code} \${h.name} \${h.symbol}（上\${h.upper}下\${h.lower} · \${h.deep.palace}）—— 双层易理知识库\`;
   const m = h.brief.motifs;
   document.getElementById('inspBody').innerHTML = \`
     <div class="insp-box">
@@ -888,19 +1017,49 @@ function renderStage() {
         <div style="font-size:13px;font-weight:bold;margin:3px 0;">\${h.name}</div>
         <div style="color:#a9b6d0;">\${hasLocked ? '✅ 已锁定(' + cards.length + ')' : cards.length ? '🧪 草案(' + cards.length + ')' : '空白待创'}</div>
       \`;
+      cell.onclick = () => { activeYaoHexId = h.id; renderYaoBar(); openInspector(h.id); };
       grid.appendChild(cell);
     });
     root.appendChild(grid);
     return;
   }
 
+  if (currentMode === 'backs') {
+    const backs = MANIFEST.cardBacks || [];
+    const sec = document.createElement('div');
+    sec.className = 'hex-row-section';
+    sec.innerHTML = \`<div class="row-banner"><strong>统一风格牌背特写库</strong><span>当前卡组已登记 \${backs.length} 款专属牌背（未上传图时自动按卡面主色生成同风矢量牌背）</span></div><div class="gallery-3col"></div>\`;
+    const grid = sec.querySelector('.gallery-3col');
+    const list = backs.length ? backs : [{ id: '__auto', name: '动态同色统一牌背（默认）', backSpec: { pattern: defaultBackPattern } }];
+    list.forEach(b => {
+      const slot = document.createElement('div');
+      slot.className = 'card-slot';
+      slot.innerHTML = \`
+        <div class="card-meta"><strong>\${b.name}</strong><span class="badge">\${b.id === activeBackId ? '当前统一牌背' : '备选'}</span></div>
+        <div class="card-scene"><div class="card-3d"><div class="card-face card-front">\${buildUnifiedCardBackHTML(MANIFEST.cards[0] || null, b)}</div></div></div>
+        <button class="pill subtle" data-use-back="\${b.id === '__auto' ? '' : b.id}">设为全套统一牌背</button>
+      \`;
+      slot.querySelector('[data-use-back]').onclick = () => {
+        activeBackId = b.id === '__auto' ? '' : b.id;
+        MANIFEST.defaultBack = activeBackId;
+        renderBackPills();
+        renderStage();
+      };
+      grid.appendChild(slot);
+    });
+    root.appendChild(sec);
+    return;
+  }
+
+  const visibleCards = getFilteredCards();
+
   if (!(MANIFEST.cards || []).length) {
     root.innerHTML = \`
       <div class="empty-canvas">
-        <h2>干净空白工作台 · 0 预设束缚</h2>
-        <p>本工作台默认<strong>不内置任何固定风格或预塞卡牌</strong>，确保防重复牌堆从零开始完全由你和智能体自由塑造。<br/>每张卡的边框与整副牌的统一牌背，都会根据你探索出的卡牌风格与卦象内容动态生成。</p>
-        <div class="empty-actions">
-          <button class="pill cta" onclick="document.getElementById('addCardPanel').classList.add('show')">➕ 手动添卡 &amp; 上传本地图试玩</button>
+        <h2>干净空白工作台 · 零预设束缚</h2>
+        <p>默认不内置任何固定风格或预塞卡牌，所有专场按钮、动态边框、统一牌背与动爻联动都会随你导入或生成的卡组自动生长。<br/>点击上方 <strong>📂 导入 deck.json</strong> 或 <strong>➕ 添卡</strong> 即可立刻开始体验。</p>
+        <div class="btn-group" style="justify-content:center;">
+          <button class="pill gacha" onclick="document.getElementById('addCardPanel').classList.add('show')">➕ 手动添卡 &amp; 上传本地图试玩</button>
           <button class="pill" onclick="document.getElementById('importDeckInput').click()">📂 导入智能体生成的 deck.json</button>
           <button class="pill" onclick="document.getElementById('styleStudioPanel').classList.add('show')">🎨 先调动态边框与统一牌背</button>
         </div>
@@ -911,14 +1070,13 @@ function renderStage() {
   if (currentMode === 'fan') {
     const stage = document.createElement('div');
     stage.className = 'fan-stage';
-    const cards = MANIFEST.cards;
-    const mid = (cards.length - 1) / 2;
-    cards.forEach((c, idx) => {
+    const mid = (visibleCards.length - 1) / 2;
+    visibleCards.forEach((c, idx) => {
       const item = document.createElement('div');
       item.className = 'fan-item';
       const offset = idx - mid;
-      const angle = offset * Math.min(9.5, 42 / Math.max(cards.length, 1));
-      const tx = offset * Math.min(108, 420 / Math.max(cards.length, 1));
+      const angle = offset * Math.min(9.5, 42 / Math.max(visibleCards.length, 1));
+      const tx = offset * Math.min(108, 420 / Math.max(visibleCards.length, 1));
       const ty = Math.abs(offset) * Math.abs(offset) * 9;
       const baseT = \`translateX(\${tx}px) translateY(\${ty}px) rotate(\${angle}deg)\`;
       item.style.transform = baseT;
@@ -935,20 +1093,50 @@ function renderStage() {
   if (currentMode === 'gacha') {
     const cards = lastDrawnUids.map(uid => MANIFEST.cards.find(c => c.uid === uid)).filter(Boolean);
     if (!cards.length) {
-      root.innerHTML = '<div class="empty-canvas"><h2>防重复无放回抽牌台已就绪</h2><p>点击右上角金色按钮 <strong>「✦ 防重复三连抽」</strong> 或 <strong>「🎴 抽 1 张」</strong>，每张卡在重新洗牌前绝不重复出现！</p></div>';
+      root.innerHTML = '<div class="empty-canvas"><h2>防重复无放回抽牌台已就绪</h2><p>点击右上角金色按钮 <strong>「✦ 防重复三连抽」</strong> 或 <strong>「🎴 单抽」</strong>，每张卡在重新洗牌前绝不重复出现！</p></div>';
       return;
     }
-    const grid = document.createElement('div');
-    grid.className = 'gallery ' + (cards.length === 3 ? 'gacha-3' : '');
+    const sec = document.createElement('div');
+    sec.className = 'hex-row-section';
+    sec.innerHTML = \`<div class="row-banner"><strong>✦ 本次防重复抽牌结果（共 \${cards.length} 张）</strong><span>已自动移出剩余牌堆，不会重复抽到；再点三连抽可继续抽取剩余卡牌</span></div><div class="gallery-3col \${cards.length === 3 ? 'gacha-3' : ''}"></div>\`;
+    const grid = sec.querySelector('.gallery-3col');
     cards.forEach(c => grid.appendChild(createCardElement(c)));
-    root.appendChild(grid);
+    root.appendChild(sec);
     return;
   }
 
-  const grid = document.createElement('div');
-  grid.className = 'gallery';
-  MANIFEST.cards.forEach(c => grid.appendChild(createCardElement(c)));
-  root.appendChild(grid);
+  // Orderly Hexagram-Grouped Gallery (with crisp Row Banners!)
+  const grouped = new Map();
+  visibleCards.forEach(c => {
+    if (!grouped.has(c.hexId)) grouped.set(c.hexId, []);
+    grouped.get(c.hexId).push(c);
+  });
+  [...grouped.entries()].sort((a, b) => a[0] - b[0]).forEach(([hexId, list]) => {
+    const h = HEX_BY_ID[hexId];
+    const mIdx = movingLineByHex[hexId];
+    const changeNote = (typeof mIdx === 'number' && mIdx >= 0)
+      ? \` ｜ 当前模拟：\${h.deep.movingLines[mIdx].lineTitle} → 变卦「\${h.deep.movingLines[mIdx].toName}」\`
+      : '';
+    const sec = document.createElement('div');
+    sec.className = 'hex-row-section';
+    sec.innerHTML = \`
+      <div class="row-banner">
+        <strong>No.\${h.code} \${h.name} \${h.symbol}（上\${h.upper}下\${h.lower} · \${h.deep.palace}）</strong>
+        <span>本卦已收录 \${list.length} 张卡\${changeNote}</span>
+      </div>
+      <div class="gallery-3col"></div>\`;
+    const grid = sec.querySelector('.gallery-3col');
+    list.forEach(c => grid.appendChild(createCardElement(c)));
+    root.appendChild(sec);
+  });
+}
+
+function renderAll() {
+  renderScopePills();
+  renderBackPills();
+  renderYaoBar();
+  updateDeckBar();
+  renderStage();
 }
 
 function drawWithoutReplacement(count) {
@@ -975,16 +1163,17 @@ function drawWithoutReplacement(count) {
   });
 }
 
-// Toolbar events
+// Event wiring
 document.getElementById('draw3Btn').onclick = () => drawWithoutReplacement(3);
 document.getElementById('draw1Btn').onclick = () => drawWithoutReplacement(1);
 document.getElementById('reshuffleBtn').onclick = () => { resetDeck(); if (currentMode === 'gacha') renderStage(); };
 document.getElementById('flipAllBtn').onclick = () => {
-  const list = currentMode === 'gacha' ? lastDrawnUids : MANIFEST.cards.map(c => c.uid);
+  const list = currentMode === 'gacha' ? lastDrawnUids : getFilteredCards().map(c => c.uid);
   const allBack = list.every(id => flippedSet.has(id));
   list.forEach(id => allBack ? flippedSet.delete(id) : flippedSet.add(id));
   renderStage();
 };
+
 document.getElementById('modeBtns').onclick = e => {
   const b = e.target.closest('[data-mode]');
   if (!b) return;
@@ -992,6 +1181,30 @@ document.getElementById('modeBtns').onclick = e => {
   document.querySelectorAll('#modeBtns .pill').forEach(p => p.classList.toggle('active', p === b));
   renderStage();
 };
+
+document.getElementById('dynamicScopeBtns').onclick = e => {
+  const b = e.target.closest('[data-scope]');
+  if (!b) return;
+  scopeFilter = b.dataset.scope;
+  if (scopeFilter.startsWith('hex:')) {
+    activeYaoHexId = parseInt(scopeFilter.slice(4), 10);
+  }
+  if (currentMode === 'backs' || currentMode === 'matrix') {
+    currentMode = 'gallery';
+    document.querySelectorAll('#modeBtns .pill').forEach(p => p.classList.toggle('active', p.dataset.mode === 'gallery'));
+  }
+  renderAll();
+};
+
+document.getElementById('backBtns').onclick = e => {
+  const b = e.target.closest('[data-back]');
+  if (!b) return;
+  activeBackId = b.dataset.back;
+  MANIFEST.defaultBack = activeBackId;
+  renderBackPills();
+  renderStage();
+};
+
 document.getElementById('foilBtns').onclick = e => {
   const b = e.target.closest('[data-foil]');
   if (!b) return;
@@ -999,10 +1212,15 @@ document.getElementById('foilBtns').onclick = e => {
   document.querySelectorAll('#foilBtns .pill').forEach(p => p.classList.toggle('active', p === b));
   renderStage();
 };
+
+document.getElementById('yaoHexSelect').onchange = e => {
+  activeYaoHexId = parseInt(e.target.value, 10);
+  renderYaoBar();
+};
+
 document.getElementById('toggleAddBtn').onclick = () => document.getElementById('addCardPanel').classList.toggle('show');
 document.getElementById('toggleStyleBtn').onclick = () => document.getElementById('styleStudioPanel').classList.toggle('show');
 
-// Import deck.json
 document.getElementById('importDeckInput').onchange = e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -1013,11 +1231,11 @@ document.getElementById('importDeckInput').onchange = e => {
       if (!Array.isArray(data.cards)) throw new Error('Invalid deck.json: missing cards array');
       MANIFEST = data;
       activeBackId = MANIFEST.defaultBack || '';
+      scopeFilter = 'all';
       flippedSet.clear();
-      movingLineByUid = {};
-      populateSelects();
+      movingLineByHex = {};
       resetDeck();
-      renderStage();
+      renderAll();
     } catch (err) {
       alert('导入失败：' + err.message);
     }
@@ -1025,7 +1243,6 @@ document.getElementById('importDeckInput').onchange = e => {
   reader.readAsText(file);
 };
 
-// Export current workspace as deck.json
 document.getElementById('exportDeckBtn').onclick = () => {
   const blob = new Blob([JSON.stringify(MANIFEST, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -1034,7 +1251,6 @@ document.getElementById('exportDeckBtn').onclick = () => {
   a.click();
 };
 
-// Add Card interactively
 document.getElementById('confirmAddCardBtn').onclick = () => {
   const hexId = parseInt(document.getElementById('addHexSelect').value, 10);
   const styleLabel = document.getElementById('addStyleInput').value.trim() || '自定义自由风格';
@@ -1045,22 +1261,16 @@ document.getElementById('confirmAddCardBtn').onclick = () => {
   const finishAdd = (imgDataUrl) => {
     const uid = 'card_' + h.code + '_' + Date.now();
     MANIFEST.cards.push({
-      uid,
-      hexId: h.id,
-      themeId: 'custom',
-      styleId: styleLabel,
-      title: h.name + ' · ' + styleLabel,
-      subtitle: '上' + h.upper + '下' + h.lower,
-      image: imgDataUrl || '',
-      frameSpec: deriveFrameFromHexAndText(h, styleLabel),
-      foil,
-      back: activeBackId,
-      locked: false,
-      note: '由工作台自由添加，边框已按卦象色相与风格自动匹配。',
+      uid, hexId: h.id, themeId: 'custom', styleId: styleLabel,
+      title: h.name + ' · ' + styleLabel, subtitle: '上' + h.upper + '下' + h.lower,
+      image: imgDataUrl || '', frameSpec: deriveFrameFromHexAndText(h, styleLabel),
+      foil, back: activeBackId, locked: false,
+      note: '边框已按卦象色相与风格自动匹配。',
     });
+    activeYaoHexId = h.id;
     fileInput.value = '';
     resetDeck();
-    renderStage();
+    renderAll();
   };
 
   if (fileInput.files && fileInput.files[0]) {
@@ -1072,7 +1282,6 @@ document.getElementById('confirmAddCardBtn').onclick = () => {
   }
 };
 
-// Apply dynamic frame settings uniformly across deck
 document.getElementById('applyFrameAllBtn').onclick = () => {
   const shape = document.getElementById('fsShape').value;
   const cornerMotif = document.getElementById('fsCorner').value;
@@ -1090,20 +1299,15 @@ document.getElementById('applyFrameAllBtn').onclick = () => {
     movingLineColor: '#FF4F86',
     topEmblem: shape === 'arch' ? 'crescent' : 'star',
   };
-  MANIFEST.cards.forEach(c => { c.frameSpec = { ...customSpec }; });
+  getFilteredCards().forEach(c => { c.frameSpec = { ...customSpec }; });
   renderStage();
 };
 
-// Unified card back controls
-document.getElementById('unifiedBackSelect').onchange = e => {
-  activeBackId = e.target.value;
-  MANIFEST.defaultBack = activeBackId;
-  renderStage();
-};
 document.getElementById('backPatternSelect').onchange = e => {
   defaultBackPattern = e.target.value;
   renderStage();
 };
+
 document.getElementById('uploadBackInput').onchange = e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -1114,19 +1318,19 @@ document.getElementById('uploadBackInput').onchange = e => {
     MANIFEST.cardBacks.push({ id, name: file.name.replace(/\.[^.]+$/, ''), image: fr.result });
     activeBackId = id;
     MANIFEST.defaultBack = id;
-    populateSelects();
+    renderBackPills();
     renderStage();
   };
   fr.readAsDataURL(file);
 };
 
-populateSelects();
+populateAddHexSelect();
 resetDeck();
-renderStage();
+renderAll();
 </script>
 </body>
 </html>`;
 
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(outPath, html, 'utf8');
-console.log(`Built clean V2 studio ${outPath} (${normalizedManifest.cards.length} initial cards, dynamic frameSpec + unified back engine)!`);
+console.log(`Built structured V2.2 studio ${outPath} (${normalizedManifest.cards.length} initial cards)!`);
