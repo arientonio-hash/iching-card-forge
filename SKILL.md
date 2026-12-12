@@ -75,12 +75,14 @@ node scripts/forge.js init-art-bible \
 
 Fill in any user-specific visual details/taboos in `ART_BIBLE.md`, show it to the user, and **wait for confirmation** before checking Phase 0 `[x]` and proceeding.
 
-### Step 1 — Initialize a Clean Project Deck
-Start every new project with a **clean empty deck** (`cards: []`, no pre-baked styles):
+### Step 1 — Initialize a Clean Zero-Rebuild Workbench (ONE TIME ONLY!)
+Run `init-workbench` **once** at project start to create a clean empty `deck.json` + `deck.js` + static `index.html`:
 
 ```bash
-node scripts/forge.js init-deck --out my_deck.json --title "我的 64 卦实验卡组"
+node scripts/forge.js init-workbench --dir ./my-iching-project --title "我的 64 卦实验工作台"
 ```
+
+> **Zero-Rebuild Architecture**: The workbench HTML (`index.html`) dynamically loads `./deck.json` / `./deck.js`. Every future `register-card` or `register-back` call automatically updates `deck.json` and `deck.js` — **NEVER rebuild the HTML shell again!** The user simply hits `F5` or clicks `↻ 刷新卡池` in their browser to see newly added styles and cards live.
 
 ### Step 2 — Query Hexagram + Compile Style & Prompt (Grounded in `ART_BIBLE.md`)
 Run the mandatory lookup & compiler (pass `--art-bible ART_BIBLE.md` so the CLI verifies Phase 0 approval):
@@ -92,7 +94,7 @@ node scripts/forge.js compose \
   --custom-theme "空旷千禧年室内泳池与夕照玻璃温室交界" \
   --custom-style "35mm复古胶片梦核柔光，池水青与暖橘红双色克制光晕" \
   --depth deep \
-  --manifest my_deck.json \
+  --manifest ./my-iching-project/deck.json \
   --art-bible ART_BIBLE.md
 ```
 
@@ -104,42 +106,34 @@ The CLI returns both a structured prompt **and** a style-aware starter `frameSpe
    ```bash
    node scripts/forge.js compose-back \
      --custom-style "35mm复古胶片梦核柔光，池水青与暖橘红双色克制光晕" \
-     --motif "无尽对称泳池拱门与悬浮微光星环"
+     --motif "无尽对称泳池拱门与悬浮微光星环" \
+     --art-bible ART_BIBLE.md
    ```
 3. Visually inspect every generated image. Once the user approves the style, optionally save it to `styles/styles_registry.json` via `forge.js add-style` and test 3 diverse hexagrams to verify cross-subject consistency before scaling to 64 cards.
 
-### Step 4 — Register Cards & Unified Backs (With Lock Protection)
-Register the approved card back and front cards into `my_deck.json` (attach custom `--frame-spec` JSON if tailored per style/content, and `--lock` once approved):
+### Step 4 — Register Cards & Unified Backs (Instant Live Sync — Zero HTML Rebuild!)
+Register approved card backs and front cards into `deck.json` (`forge.js` automatically syncs sibling `deck.js` so the open workbench updates on refresh with zero HTML rebuild):
 
 ```bash
 node scripts/forge.js register-back \
-  --manifest my_deck.json \
+  --manifest ./my-iching-project/deck.json \
   --id "dreamcore-pool-back" \
   --name "梦核泳池星拱牌背" \
   --image "./assets/back_dreamcore.png" \
   --primary "#8FD8FF" --secondary "#E5554F" --tone dark --set-default
 
 node scripts/forge.js register-card \
-  --manifest my_deck.json \
+  --manifest ./my-iching-project/deck.json \
   --hex 63 --theme "dreamcore" --style "dreamcore-pool" \
   --image "./assets/hex63_dreamcore.png" \
   --back "dreamcore-pool-back" --foil rainbow --lock
 ```
 
-### Step 5 — Build the Clean-Slate Interactive Studio
-Build a zero-dependency standalone HTML workbench featuring:
-- **Clean-slate opening** (zero pre-baked styles unless present in your manifest; also supports importing any `deck.json` or local images directly in the browser!)
-- **Dynamic `frameSpec` renderer** + **live frame & unified-back customizer panel** so users have high creative freedom
-- **Strict No-Repeat Deck Draw（防重复无放回三连抽/单抽）** with remaining count, drawn history, and reshuffle
-- **5-tier Holographic Foil / 3D Parallax**, **Arched Fan Hand**, **64-Hexagram 384 Moving-Line Simulator**, and **64-Hexagram Lock Matrix**
+### Step 5 — Refresh Workbench & Verify / Export
+Just refresh `index.html` (or click **「↻ 刷新卡池」** in the browser — previously drawn cards stay safely on the workbench while newly added cards enter the remaining no-repeat deck!). Run verification & downstream exports anytime:
 
 ```bash
-node scripts/build_showcase.js --manifest my_deck.json --out dist/showcase.html
-```
-
-### Step 6 — Verify & Export Downstream Packages
-```bash
-node scripts/verify_deck.js my_deck.json dist/showcase.html
-node scripts/forge.js export --manifest my_deck.json --target game-layered --out dist/export_game
-node scripts/forge.js export --manifest my_deck.json --target prompt-pack --out dist/export_prompts
+node scripts/verify_deck.js ./my-iching-project/deck.json ./my-iching-project/index.html
+node scripts/forge.js export --manifest ./my-iching-project/deck.json --target game-layered --out dist/export_game
+node scripts/forge.js export --manifest ./my-iching-project/deck.json --target prompt-pack --out dist/export_prompts
 ```

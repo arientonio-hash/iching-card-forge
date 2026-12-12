@@ -4,8 +4,9 @@
  * Zero-dependency AI-to-AI & Human command-line engine for decoupled 64-Hexagram card production.
  *
  * Commands:
+ *   init-workbench --dir <folder> [--title "..."] [--desc "..."]   (one-time clean workbench setup; never needs HTML rebuild!)
  *   init-deck --out <path> [--title "..."] [--desc "..."]
- *   init-art-bible --out <ART_BIBLE.md> --title "..." [--theme "..."] [--style "..."] [--medium "..."] [--palette "..."] [--composition "..."] [--linework "..."] [--back-motif "..."] [--taboos "..."]
+ *   init-art-bible --out <ART_BIBLE.md> --title "..." [--theme "..."] [--style "..."] ...
  *   query [id|name] [--mode brief|deep|all]
  *   search-style [keyword]
  *   add-style --id <id> --name <name> --medium <...> --palette <...> --composition <...> --linework <...> [--tags a,b] [--foil gold]
@@ -28,6 +29,17 @@ function loadJSON(p) { return JSON.parse(fs.readFileSync(p, 'utf8')); }
 function saveJSON(p, data) {
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, JSON.stringify(data, null, 2), 'utf8');
+}
+
+/**
+ * Writes deck.json AND its companion deck.js right beside it so the static workbench HTML
+ * works live with ZERO HTML rebuilds on both file:// offline browsers and http(s) servers!
+ */
+function saveDeckManifest(mfPath, data) {
+  saveJSON(mfPath, data);
+  const jsPath = path.join(path.dirname(mfPath), path.basename(mfPath, '.json') + '.js');
+  const jsContent = '// Auto-synced by forge.js — reload browser to see new cards with ZERO HTML rebuild!\nwindow.__ICHING_DECK__ = ' + JSON.stringify(data, null, 2) + ';\n';
+  fs.writeFileSync(jsPath, jsContent, 'utf8');
 }
 
 function parseArgs(argv) {
@@ -249,19 +261,50 @@ function checkArtBibleStatus(biblePath) {
 }
 
 function cmdInitDeck(args) {
-  const out = path.resolve(args.out || 'my_deck.json');
+  const out = path.resolve(args.out || 'deck.json');
   const deck = {
     schemaVersion: '2.0.0',
     deckId: path.basename(out, '.json').toLowerCase().replace(/[^a-z0-9-_]/g, '-'),
     title: args.title || 'I-Ching Card Forge · 自定义 64 卦工作台',
-    description: args.desc || '干净空白卡组：根据你的自然语言自由探索风格、生成配套动态边框与统一风格牌背。',
+    description: args.desc || '干净空白卡组：新增风格与卡牌实时生效，无需重建工作台页面。',
     defaultBack: '',
     defaultFoil: 'matte',
     cardBacks: [],
     cards: [],
   };
-  saveJSON(out, deck);
-  console.log(JSON.stringify({ ok: true, path: out, deck }, null, 2));
+  saveDeckManifest(out, deck);
+  console.log(JSON.stringify({ ok: true, path: out, jsCompanion: path.join(path.dirname(out), path.basename(out, '.json') + '.js'), deck }, null, 2));
+}
+
+function cmdInitWorkbench(args) {
+  const targetDir = path.resolve(args.dir || '.');
+  fs.mkdirSync(targetDir, { recursive: true });
+  const deckPath = path.join(targetDir, 'deck.json');
+  if (!fs.existsSync(deckPath) || args.force) {
+    const deck = {
+      schemaVersion: '2.0.0',
+      deckId: path.basename(targetDir).toLowerCase().replace(/[^a-z0-9-_]/g, '-') || 'custom-deck',
+      title: args.title || 'I-Ching Card Forge · 开放式防重复抽卡工作台',
+      description: args.desc || '干净零预设自由工作台：新增风格图后自动同步 deck.json / deck.js，浏览器直接刷新即见，无需重建网页。',
+      defaultBack: '',
+      defaultFoil: 'matte',
+      cardBacks: [],
+      cards: [],
+    };
+    saveDeckManifest(deckPath, deck);
+  }
+  const htmlDest = path.join(targetDir, args.html || 'index.html');
+  const templateHtml = path.join(ROOT, 'index.html');
+  if (fs.existsSync(templateHtml) && path.resolve(templateHtml) !== path.resolve(htmlDest)) {
+    fs.copyFileSync(templateHtml, htmlDest);
+  }
+  console.log(JSON.stringify({
+    ok: true,
+    dir: targetDir,
+    workbenchHtml: htmlDest,
+    manifest: deckPath,
+    note: '一次性搭建完成！后续新增任何风格或卡牌只需 register-card / register-back 更新 deck.json，浏览器点「刷新卡池」或按 F5 即刻生效，绝无需重建 HTML！',
+  }, null, 2));
 }
 
 function cmdQuery(args) {
@@ -502,7 +545,7 @@ function cmdRegisterBack(args) {
   if (args['set-default'] || !mf.defaultBack) {
     mf.defaultBack = entry.id;
   }
-  saveJSON(mfPath, mf);
+  saveDeckManifest(mfPath, mf);
   console.log(JSON.stringify({ ok: true, action: idx >= 0 ? 'updated' : 'registered', defaultBack: mf.defaultBack, back: entry }, null, 2));
 }
 
@@ -564,7 +607,7 @@ function cmdRegisterCard(args) {
   if (existingIdx >= 0) mf.cards[existingIdx] = card;
   else mf.cards.push(card);
 
-  saveJSON(mfPath, mf);
+  saveDeckManifest(mfPath, mf);
   console.log(JSON.stringify({ ok: true, action: existingIdx >= 0 ? 'updated' : 'registered', totalCards: mf.cards.length, card }, null, 2));
 }
 
@@ -640,6 +683,7 @@ function cmdExport(args) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   switch (args._[0]) {
+    case 'init-workbench': return cmdInitWorkbench(args);
     case 'init-deck': return cmdInitDeck(args);
     case 'init-art-bible': return cmdInitArtBible(args);
     case 'query': return cmdQuery(args);

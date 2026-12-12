@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * I-Ching Card Forge · Structured Clean-Slate Studio & No-Repeat Draw Engine (V2.2)
+ * I-Ching Card Forge · Zero-Rebuild Live Workbench Shell Builder (V2.4)
  *
- * Structured 3-Column Control Bar (clean, orderly, 100% data-driven — zero hardcoded styles):
- *   Col 1: 1. 卦象与风格专场切换 (Views + Auto-grouped Hexagram & Style filter pills + Card Backs gallery)
- *   Col 2: 2. 统一牌背自由换装 & 动态卡框 / 闪膜切换 (Deck-matched unified backs + Dynamic frame/foil controls)
- *   Col 3: 3. 当前卦象 · 动爻变卦实时模拟 (Live 6-Yao moving-line buttons linked across all styles for ANY of the 64 hexagrams!)
+ * Builds the static workbench shell ONCE (index.html / showcase.html).
+ * Deck data is NOT hardcoded inside HTML: it loads live from sibling ./deck.json (HTTP/HTTPS)
+ * and ./deck.js (works on offline file:// too!), so adding any new style or card via forge.js
+ * appears immediately on browser refresh or clicking "↻ 刷新卡池" — ZERO HTML rebuild required!
  *
  * Usage:
- *   node scripts/build_showcase.js [--manifest examples/empty_deck.json] [--out dist/showcase.html]
+ *   node scripts/build_showcase.js [--out index.html] [--deck-file deck.json]
  */
 const fs = require('fs');
 const path = require('path');
@@ -29,31 +29,32 @@ function parseArgs(argv) {
 }
 
 const args = parseArgs(process.argv.slice(2));
-const manifestPath = path.resolve(args.manifest || path.join(ROOT, 'examples', 'empty_deck.json'));
-const outPath = path.resolve(args.out || path.join(ROOT, 'dist', 'showcase.html'));
+const outPath = path.resolve(args.out || path.join(ROOT, 'index.html'));
+const deckFile = args['deck-file'] || 'deck.json';
+const deckJsFile = deckFile.replace(/\.json$/i, '.js');
 
 const kb = JSON.parse(fs.readFileSync(path.join(ROOT, 'knowledge', 'iching_64.json'), 'utf8'));
-const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-
-const manifestDir = path.dirname(manifestPath);
 const outDir = path.dirname(outPath);
-function relPath(p) {
-  if (!p || /^https?:\/\//i.test(p) || /^data:/i.test(p)) return p || '';
-  return path.relative(outDir, path.resolve(manifestDir, p)).replace(/\\/g, '/');
-}
 
-const normalizedManifest = {
-  ...manifest,
-  cardBacks: (manifest.cardBacks || []).map(b => ({ ...b, image: relPath(b.image) })),
-  cards: (manifest.cards || []).map(c => ({ ...c, image: relPath(c.image) })),
-};
+// Ensure clean empty deck.json + deck.js exist alongside outPath if not already created
+const targetDeckJson = path.join(outDir, deckFile);
+const targetDeckJs = path.join(outDir, deckJsFile);
+if (!fs.existsSync(targetDeckJson)) {
+  const cleanDeck = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'empty_deck.json'), 'utf8'));
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(targetDeckJson, JSON.stringify(cleanDeck, null, 2), 'utf8');
+  fs.writeFileSync(targetDeckJs, '// Auto-synced live deck data — no HTML rebuild needed!\nwindow.__ICHING_DECK__ = ' + JSON.stringify(cleanDeck, null, 2) + ';\n', 'utf8');
+} else if (!fs.existsSync(targetDeckJs)) {
+  const existing = JSON.parse(fs.readFileSync(targetDeckJson, 'utf8'));
+  fs.writeFileSync(targetDeckJs, '// Auto-synced live deck data — no HTML rebuild needed!\nwindow.__ICHING_DECK__ = ' + JSON.stringify(existing, null, 2) + ';\n', 'utf8');
+}
 
 const html = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${normalizedManifest.title || 'I-Ching Card Forge · 开放式防重复抽卡工作台'}</title>
+<title>I-Ching Card Forge · 开放式防重复抽卡工作台</title>
 <style>
   :root {
     --bg: #080b14;
@@ -316,10 +317,11 @@ const html = `<!DOCTYPE html>
 <div class="wrap">
   <header>
     <div class="title-block">
-      <h1 id="deckTitle">${normalizedManifest.title || 'I-Ching Card Forge · 开放式防重复抽卡工作台'}</h1>
-      <p id="deckDesc">${normalizedManifest.description || '干净零预设自由工作台：按卦象与风格有条理陈列，动态生成配套边框与统一牌背，支持防重复无放回抽牌与全 64 卦动爻联动。'}</p>
+      <h1 id="deckTitle">I-Ching Card Forge · 开放式防重复抽卡工作台</h1>
+      <p id="deckDesc">零重建实时工作台：智能体写入新风格与新卡后，直接刷新页面或点「↻ 刷新卡池」即刻生效，绝无需重建工作台！</p>
     </div>
     <div class="btn-group">
+      <button class="pill" id="reloadDeckBtn" title="实时重新读取最新卡池，无需重建网页">↻ 刷新卡池</button>
       <button class="pill gacha" id="draw3Btn">✦ 防重复三连抽</button>
       <button class="pill" id="draw1Btn">🎴 单抽</button>
       <button class="pill" id="reshuffleBtn">↺ 重新洗牌</button>
@@ -460,9 +462,14 @@ const html = `<!DOCTYPE html>
   </div>
 </div>
 
+<script src="./${deckJsFile}"></script>
 <script>
 const KB = ${JSON.stringify(kb)};
-let MANIFEST = ${JSON.stringify(normalizedManifest)};
+const DECK_JSON_URL = './${deckFile}';
+const DECK_JS_URL = './${deckJsFile}';
+let MANIFEST = (window.__ICHING_DECK__ && Array.isArray(window.__ICHING_DECK__.cards))
+  ? window.__ICHING_DECK__
+  : { schemaVersion: '2.0.0', deckId: 'clean-workspace', title: 'I-Ching Card Forge · 开放式防重复抽卡工作台', description: '干净零预设自由工作台：新增风格与卡牌实时生效，无需重建工作台页面。', defaultBack: '', defaultFoil: 'matte', cardBacks: [], cards: [] };
 
 const HEX_BY_ID = {};
 KB.hexagrams.forEach(h => { HEX_BY_ID[h.id] = h; });
@@ -1197,12 +1204,57 @@ document.getElementById('uploadBackInput').onchange = e => {
   fr.readAsDataURL(file);
 };
 
+function applyLoadedDeck(newDeck, preserveDrawn) {
+  if (!newDeck || !Array.isArray(newDeck.cards)) return;
+  const prevDrawn = new Set(drawnHistory);
+  MANIFEST = newDeck;
+  if (!activeBackId || !(MANIFEST.cardBacks || []).some(b => b.id === activeBackId)) {
+    activeBackId = MANIFEST.defaultBack || '';
+  }
+  if (preserveDrawn) {
+    const validUids = new Set(MANIFEST.cards.map(c => c.uid));
+    drawnHistory = drawnHistory.filter(u => validUids.has(u));
+    const newlyAdded = MANIFEST.cards.map(c => c.uid).filter(u => !prevDrawn.has(u) && !remainingUids.includes(u));
+    remainingUids = remainingUids.filter(u => validUids.has(u)).concat(shuffle(newlyAdded));
+  } else {
+    resetDeck();
+  }
+  renderAll();
+}
+
+function reloadLiveDeck(preserveDrawn) {
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    fetch(DECK_JSON_URL + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+      .then(data => applyLoadedDeck(data, preserveDrawn))
+      .catch(() => reloadDeckViaScript(preserveDrawn));
+  } else {
+    reloadDeckViaScript(preserveDrawn);
+  }
+}
+
+function reloadDeckViaScript(preserveDrawn) {
+  const s = document.createElement('script');
+  s.src = DECK_JS_URL + '?t=' + Date.now();
+  s.onload = () => {
+    if (window.__ICHING_DECK__) applyLoadedDeck(window.__ICHING_DECK__, preserveDrawn);
+    s.remove();
+  };
+  s.onerror = () => s.remove();
+  document.head.appendChild(s);
+}
+
+document.getElementById('reloadDeckBtn').onclick = () => reloadLiveDeck(true);
+
 resetDeck();
 renderAll();
+if (location.protocol === 'http:' || location.protocol === 'https:') {
+  reloadLiveDeck(false);
+}
 </script>
 </body>
 </html>`;
 
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(outPath, html, 'utf8');
-console.log(`Built structured V2.2 studio ${outPath} (${normalizedManifest.cards.length} initial cards)!`);
+console.log(`Built zero-rebuild V2.4 workbench shell ${outPath} (reads live ./${deckFile} & ./${deckJsFile})!`);
