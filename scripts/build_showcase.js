@@ -320,16 +320,10 @@ const html = `<!DOCTYPE html>
       <p id="deckDesc">${normalizedManifest.description || '干净零预设自由工作台：按卦象与风格有条理陈列，动态生成配套边框与统一牌背，支持防重复无放回抽牌与全 64 卦动爻联动。'}</p>
     </div>
     <div class="btn-group">
-      <label class="pill subtle" style="display:inline-flex;align-items:center;gap:4px;">
-        📂 导入 deck.json
-        <input type="file" id="importDeckInput" accept=".json" style="display:none;" />
-      </label>
-      <button class="pill subtle" id="toggleAddBtn">➕ 添卡</button>
-      <button class="pill subtle" id="exportDeckBtn">💾 导出</button>
       <button class="pill gacha" id="draw3Btn">✦ 防重复三连抽</button>
       <button class="pill" id="draw1Btn">🎴 单抽</button>
-      <button class="pill" id="reshuffleBtn">↺ 洗牌</button>
-      <button class="pill" id="flipAllBtn">⟲ 翻面</button>
+      <button class="pill" id="reshuffleBtn">↺ 重新洗牌</button>
+      <button class="pill" id="flipAllBtn">⟲ 全部翻面</button>
     </div>
   </header>
 
@@ -378,42 +372,7 @@ const html = `<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- Collapsible Drawer A: Add Card -->
-  <div class="drawer-panel" id="addCardPanel">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <strong style="color:var(--gold-hi);font-size:13.5px;">➕ 添加卡牌（自动按所选卦象色相与风格生成动态边框）</strong>
-      <button class="pill subtle" onclick="document.getElementById('addCardPanel').classList.remove('show')">收起</button>
-    </div>
-    <div class="form-grid">
-      <div class="field">
-        <label>选择卦象（1~64 卦）</label>
-        <select class="ctrl-input" id="addHexSelect"></select>
-      </div>
-      <div class="field">
-        <label>风格 / 题材标签（自由输入）</label>
-        <input class="ctrl-input" id="addStyleInput" placeholder="如：梦核泳池 / 伦勃朗油画 / 黑金线雕" />
-      </div>
-      <div class="field">
-        <label>卡面图片（可选上传本地图）</label>
-        <input class="ctrl-input" type="file" id="addImgInput" accept="image/*" />
-      </div>
-      <div class="field">
-        <label>闪膜质感</label>
-        <select class="ctrl-input" id="addFoilSelect">
-          <option value="matte">哑光典藏</option>
-          <option value="gold">鎏金浮雕闪</option>
-          <option value="cosmos">银河星闪</option>
-          <option value="rainbow">彩虹异化闪</option>
-          <option value="alt-parallax">3D 破框视差</option>
-        </select>
-      </div>
-      <div class="field">
-        <button class="pill gacha" id="confirmAddCardBtn">✓ 加入防重复牌堆</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Collapsible Drawer B: Fine Frame & Unified Back Customizer -->
+  <!-- Collapsible Drawer: Fine Frame & Unified Back Customizer -->
   <div class="drawer-panel" id="styleStudioPanel">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
       <strong style="color:var(--gold-hi);font-size:13.5px;">🎨 动态边框 &amp; 统一牌背精细定制工坊</strong>
@@ -486,7 +445,7 @@ const html = `<!DOCTYPE html>
 
   <div class="deck-bar">
     <strong id="deckStatus">防重复无放回牌堆：当前 0 张（干净空工作台）</strong>
-    <span class="meta">1. 选专场 → 2. 换牌背与动态边框 → 3. 实时演练动爻变卦 ｜ 抽牌严格不重复直至重新洗牌</span>
+    <span class="meta">抽出的牌自动累计摆上工作台 · 绝不重复直至重新洗牌 · 边框与统一牌背随风格动态匹配</span>
   </div>
   <div class="drawn-chips" id="drawnChips"></div>
 
@@ -587,7 +546,7 @@ function renderScopePills() {
   const box = document.getElementById('dynamicScopeBtns');
   const cards = MANIFEST.cards || [];
   if (!cards.length) {
-    box.innerHTML = '<span class="sub-label">导入或添卡后，此处自动按卦象与风格生成专场按钮</span>';
+    box.innerHTML = '<span class="sub-label">智能体生图入库后，此处自动按卦象与风格生成专场按钮</span>';
     return;
   }
   const hexIds = [...new Set(cards.map(c => c.hexId))].sort((a, b) => a - b);
@@ -662,18 +621,6 @@ function renderYaoBar() {
   };
   mkBtn('本卦·' + h.name, -1);
   h.deep.movingLines.forEach(ml => mkBtn(ml.lineTitle + '·' + ml.toName, ml.lineIndex));
-}
-
-function populateAddHexSelect() {
-  const hexSel = document.getElementById('addHexSelect');
-  if (hexSel.options.length) return;
-  KB.hexagrams.forEach(h => {
-    const opt = document.createElement('option');
-    opt.value = h.id;
-    opt.textContent = \`No.\${h.code} \${h.name} \${h.symbol}（上\${h.upper}下\${h.lower}）\`;
-    hexSel.appendChild(opt);
-  });
-  hexSel.value = '63';
 }
 
 function deriveFrameFromHexAndText(hex, styleText) {
@@ -916,7 +863,6 @@ function createCardElement(card) {
     <div class="btn-group" style="justify-content:center;">
       <button class="pill subtle" data-inspect="\${card.uid}">🔍 易理考据</button>
       <button class="pill subtle" data-focus-yao="\${card.hexId}">⚡ 切到第3栏变卦</button>
-      <button class="pill subtle" data-del="\${card.uid}" title="移出工作台">✕</button>
     </div>
     <div class="card-note">\${card.note || card.subtitle || ''}</div>
   \`;
@@ -964,12 +910,6 @@ function createCardElement(card) {
     activeYaoHexId = card.hexId;
     renderYaoBar();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-  slot.querySelector('[data-del]').onclick = e => {
-    e.stopPropagation();
-    MANIFEST.cards = MANIFEST.cards.filter(c => c.uid !== card.uid);
-    resetDeck();
-    renderAll();
   };
   return slot;
 }
@@ -1057,12 +997,7 @@ function renderStage() {
     root.innerHTML = \`
       <div class="empty-canvas">
         <h2>干净空白工作台 · 零预设束缚</h2>
-        <p>默认不内置任何固定风格或预塞卡牌，所有专场按钮、动态边框、统一牌背与动爻联动都会随你导入或生成的卡组自动生长。<br/>点击上方 <strong>📂 导入 deck.json</strong> 或 <strong>➕ 添卡</strong> 即可立刻开始体验。</p>
-        <div class="btn-group" style="justify-content:center;">
-          <button class="pill gacha" onclick="document.getElementById('addCardPanel').classList.add('show')">➕ 手动添卡 &amp; 上传本地图试玩</button>
-          <button class="pill" onclick="document.getElementById('importDeckInput').click()">📂 导入智能体生成的 deck.json</button>
-          <button class="pill" onclick="document.getElementById('styleStudioPanel').classList.add('show')">🎨 先调动态边框与统一牌背</button>
-        </div>
+        <p>本工作台默认<strong>不内置任何固定风格或预塞卡牌</strong>。<br/>告诉智能体你想要的风格并确认《美术执行文档（ART_BIBLE.md）》后，生成的卡牌、配套动态边框与统一风格牌背会自动装入本工作台；抽出的每一张牌也会直接留在工作台上陈列，重新洗牌前绝不重复！</p>
       </div>\`;
     return;
   }
@@ -1091,14 +1026,14 @@ function renderStage() {
   }
 
   if (currentMode === 'gacha') {
-    const cards = lastDrawnUids.map(uid => MANIFEST.cards.find(c => c.uid === uid)).filter(Boolean);
+    const cards = drawnHistory.map(uid => MANIFEST.cards.find(c => c.uid === uid)).filter(Boolean);
     if (!cards.length) {
-      root.innerHTML = '<div class="empty-canvas"><h2>防重复无放回抽牌台已就绪</h2><p>点击右上角金色按钮 <strong>「✦ 防重复三连抽」</strong> 或 <strong>「🎴 单抽」</strong>，每张卡在重新洗牌前绝不重复出现！</p></div>';
+      root.innerHTML = '<div class="empty-canvas"><h2>防重复抽牌工作台已就绪</h2><p>点击右上角金色按钮 <strong>「✦ 防重复三连抽」</strong> 或 <strong>「🎴 单抽」</strong>，抽出的卡牌会直接翻开并累计摆放到工作台上，重新洗牌前绝不重复！</p></div>';
       return;
     }
     const sec = document.createElement('div');
     sec.className = 'hex-row-section';
-    sec.innerHTML = \`<div class="row-banner"><strong>✦ 本次防重复抽牌结果（共 \${cards.length} 张）</strong><span>已自动移出剩余牌堆，不会重复抽到；再点三连抽可继续抽取剩余卡牌</span></div><div class="gallery-3col \${cards.length === 3 ? 'gacha-3' : ''}"></div>\`;
+    sec.innerHTML = \`<div class="row-banner"><strong>✦ 已抽工作台陈列（累计 \${cards.length} 张 ｜ 牌堆剩余 \${remainingUids.length} 张）</strong><span>每轮抽出的卡牌直接留在工作台陈列不覆盖，点击「↺ 重新洗牌」后清空重抽</span></div><div class="gallery-3col \${cards.length === 3 ? 'gacha-3' : ''}"></div>\`;
     const grid = sec.querySelector('.gallery-3col');
     cards.forEach(c => grid.appendChild(createCardElement(c)));
     root.appendChild(sec);
@@ -1168,7 +1103,7 @@ document.getElementById('draw3Btn').onclick = () => drawWithoutReplacement(3);
 document.getElementById('draw1Btn').onclick = () => drawWithoutReplacement(1);
 document.getElementById('reshuffleBtn').onclick = () => { resetDeck(); if (currentMode === 'gacha') renderStage(); };
 document.getElementById('flipAllBtn').onclick = () => {
-  const list = currentMode === 'gacha' ? lastDrawnUids : getFilteredCards().map(c => c.uid);
+  const list = currentMode === 'gacha' ? drawnHistory : getFilteredCards().map(c => c.uid);
   const allBack = list.every(id => flippedSet.has(id));
   list.forEach(id => allBack ? flippedSet.delete(id) : flippedSet.add(id));
   renderStage();
@@ -1218,69 +1153,7 @@ document.getElementById('yaoHexSelect').onchange = e => {
   renderYaoBar();
 };
 
-document.getElementById('toggleAddBtn').onclick = () => document.getElementById('addCardPanel').classList.toggle('show');
 document.getElementById('toggleStyleBtn').onclick = () => document.getElementById('styleStudioPanel').classList.toggle('show');
-
-document.getElementById('importDeckInput').onchange = e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const data = JSON.parse(reader.result);
-      if (!Array.isArray(data.cards)) throw new Error('Invalid deck.json: missing cards array');
-      MANIFEST = data;
-      activeBackId = MANIFEST.defaultBack || '';
-      scopeFilter = 'all';
-      flippedSet.clear();
-      movingLineByHex = {};
-      resetDeck();
-      renderAll();
-    } catch (err) {
-      alert('导入失败：' + err.message);
-    }
-  };
-  reader.readAsText(file);
-};
-
-document.getElementById('exportDeckBtn').onclick = () => {
-  const blob = new Blob([JSON.stringify(MANIFEST, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = (MANIFEST.deckId || 'custom_deck') + '.json';
-  a.click();
-};
-
-document.getElementById('confirmAddCardBtn').onclick = () => {
-  const hexId = parseInt(document.getElementById('addHexSelect').value, 10);
-  const styleLabel = document.getElementById('addStyleInput').value.trim() || '自定义自由风格';
-  const foil = document.getElementById('addFoilSelect').value;
-  const fileInput = document.getElementById('addImgInput');
-  const h = HEX_BY_ID[hexId];
-
-  const finishAdd = (imgDataUrl) => {
-    const uid = 'card_' + h.code + '_' + Date.now();
-    MANIFEST.cards.push({
-      uid, hexId: h.id, themeId: 'custom', styleId: styleLabel,
-      title: h.name + ' · ' + styleLabel, subtitle: '上' + h.upper + '下' + h.lower,
-      image: imgDataUrl || '', frameSpec: deriveFrameFromHexAndText(h, styleLabel),
-      foil, back: activeBackId, locked: false,
-      note: '边框已按卦象色相与风格自动匹配。',
-    });
-    activeYaoHexId = h.id;
-    fileInput.value = '';
-    resetDeck();
-    renderAll();
-  };
-
-  if (fileInput.files && fileInput.files[0]) {
-    const fr = new FileReader();
-    fr.onload = () => finishAdd(fr.result);
-    fr.readAsDataURL(fileInput.files[0]);
-  } else {
-    finishAdd('');
-  }
-};
 
 document.getElementById('applyFrameAllBtn').onclick = () => {
   const shape = document.getElementById('fsShape').value;
@@ -1324,7 +1197,6 @@ document.getElementById('uploadBackInput').onchange = e => {
   fr.readAsDataURL(file);
 };
 
-populateAddHexSelect();
 resetDeck();
 renderAll();
 </script>
