@@ -1,10 +1,10 @@
-# I-Ching Card Forge（易象铸卡引擎 · V2.4）
+# I-Ching Card Forge（易象铸卡引擎 · V2.5）
 
-> **一个开源、零依赖、风格零预设、工作台零重建、面向人类与 AI 智能体的「六十四卦开放式卡牌生产系统 & Agent Skill」。**
+> **一个开源、零依赖、风格零预设、规范确认即同步生成零重建工作台的「六十四卦开放式卡牌生产系统 & Agent Skill」。**
 
 ## 核心架构与亮点
 
-1. **生图前强制门禁：先定《美术执行文档（`ART_BIBLE.md`）》，确认后再开工**：任何智能体拿到 Skill 都不能一上来乱烧积分生图——必须先与用户对齐风格、题材、64 卦防撞车规则、动态边框与统一牌背、视觉红线，调用 `forge.js init-art-bible` 落盘成 `ART_BIBLE.md` 并经用户确认后，才放行生图，确保 64 张卡跨对话/跨智能体绝不跑偏。
+1. **生图前强制门禁 + 确认规范即同步建好工作台**：任何智能体拿到 Skill 都必须先与用户对齐风格、题材、64 卦防撞车规则、动态边框与统一牌背、视觉红线，生成 `ART_BIBLE.md`；**用户一确认规范，执行 `forge.js confirm-art-bible` 立刻同步生成零重建工作台（`index.html` + `deck.json` + `deck.js`）**，然后才放行生图！
 2. **零重建实时工作台（数据与外壳彻底分离）**：工作台网页（`index.html`）只需搭建**一次**！之后每次通过 `forge.js register-card` / `register-back` 放入新风格或新卡图，会自动同步同目录的 `deck.json` + `deck.js`，浏览器直接按 `F5` 或点右上角 **「↻ 刷新卡池」** 即可实时看到新卡（连离线双击 `file://` 也免重建！）。
 3. **提示词生成强规范（见 `SKILL.md`）**：生图前**强制**完成检查：① 读已确认的 `ART_BIBLE.md`；② 查 64 卦知识库核实上下卦/六爻/五行生克；③ 检索或按 5 维风格公式编译风格；④ 检查防重绘台账 `locked: true`；⑤ 强制 3:4 满出血无文字无死框铁律 + 同步产出配套动态边框与同风格统一牌背。
 2. **干净空白防重复抽卡工作台（Clean Slate）**：打开 `index.html` / `dist/showcase.html` 默认 **0 预设固定风格、0 预塞卡牌**；支持直接在网页内导入 `deck.json`、上传本地卡图/牌背图、或由智能体批量写入，并保留**严格无放回防重复抽牌（三连抽/单抽/剩余计数/重新洗牌）**、5 档全息闪膜/3D 破框与扇形手牌。
@@ -17,11 +17,11 @@
 ## 快速命令（仅需 Node.js 18+）
 
 ```bash
-# 0. 生图前必做：先生成《美术执行文档》与用户对齐并确认（未确认前不生图）
-node scripts/forge.js init-art-bible --out ART_BIBLE.md --title "千禧梦核六十四卦" --theme "梦核阈限空间" --style "35mm复古胶片梦核柔光，池水青与暖橘红双色克制光晕"
+# 0. 生图前必做：先生成《美术执行文档》与用户对齐（未确认前不生图）
+node scripts/forge.js init-art-bible --out ./my-deck/ART_BIBLE.md --title "千禧梦核六十四卦" --theme "梦核阈限空间" --style "35mm复古胶片梦核柔光，池水青与暖橘红克制光晕"
 
-# 1. 初始化一套干净空白的卡组
-node scripts/forge.js init-deck --out my_deck.json --title "我的 64 卦实验卡组"
+# 1. 用户确认美术规范后：一步确认并同步生成零重建工作台（后续永不重建 HTML！）
+node scripts/forge.js confirm-art-bible --art-bible ./my-deck/ART_BIBLE.md --dir ./my-deck
 
 # 2. 必查知识库：读取任意一卦的表层意象与深层考据
 node scripts/forge.js query 63 --mode all

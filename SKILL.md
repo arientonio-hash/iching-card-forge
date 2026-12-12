@@ -24,8 +24,12 @@ Before invoking ANY image-generation engine on a new deck or new style:
    ```bash
    node scripts/forge.js init-art-bible --out ART_BIBLE.md --title "<卡组名>" --theme "<题材>" --style "<风格描述>"
    ```
-3. Present `ART_BIBLE.md` to the user for review and **WAIT for explicit user approval** (then mark Phase 0 `[x]` in `ART_BIBLE.md`).
-4. For every subsequent card across all 64 hexagrams (including future conversations or other agents), **always read `ART_BIBLE.md` first** and pass `--art-bible ART_BIBLE.md` to `forge.js compose` / `compose-back` so visual consistency never drifts.
+3. Present `ART_BIBLE.md` to the user for review and **WAIT for explicit user approval**.
+4. **Synchronized Workbench Creation**: The moment the user approves `ART_BIBLE.md`, run **one command** to approve Phase 0 AND synchronously generate the project's clean, zero-rebuild workbench (`index.html` + `deck.json` + `deck.js`, pre-loaded with the confirmed `frameSpec` and unified `backSpec`):
+   ```bash
+   node scripts/forge.js confirm-art-bible --art-bible ./my-iching-project/ART_BIBLE.md --dir ./my-iching-project
+   ```
+5. For every subsequent card across all 64 hexagrams (including future conversations or other agents), **always read `ART_BIBLE.md` first** and pass `--art-bible ART_BIBLE.md` to `forge.js compose` / `compose-back` so visual consistency never drifts.
 
 ---
 
@@ -75,14 +79,16 @@ node scripts/forge.js init-art-bible \
 
 Fill in any user-specific visual details/taboos in `ART_BIBLE.md`, show it to the user, and **wait for confirmation** before checking Phase 0 `[x]` and proceeding.
 
-### Step 1 — Initialize a Clean Zero-Rebuild Workbench (ONE TIME ONLY!)
-Run `init-workbench` **once** at project start to create a clean empty `deck.json` + `deck.js` + static `index.html`:
+### Step 1 — Confirm `ART_BIBLE.md` & Synchronously Spawn the Zero-Rebuild Workbench (ONE STEP!)
+Once the user approves `ART_BIBLE.md`, run `confirm-art-bible`. This marks Phase 0 `[x]` AND synchronously creates the clean zero-rebuild workbench (`index.html` + `deck.json` + `deck.js`) pre-wired to your confirmed dynamic frame & unified card back — **before generating the first image**:
 
 ```bash
-node scripts/forge.js init-workbench --dir ./my-iching-project --title "我的 64 卦实验工作台"
+node scripts/forge.js confirm-art-bible \
+  --art-bible ./my-iching-project/ART_BIBLE.md \
+  --dir ./my-iching-project
 ```
 
-> **Zero-Rebuild Architecture**: The workbench HTML (`index.html`) dynamically loads `./deck.json` / `./deck.js`. Every future `register-card` or `register-back` call automatically updates `deck.json` and `deck.js` — **NEVER rebuild the HTML shell again!** The user simply hits `F5` or clicks `↻ 刷新卡池` in their browser to see newly added styles and cards live.
+> **Zero-Rebuild Architecture**: The workbench (`index.html`) is created **once right after Art Bible approval** and loads `./deck.json` / `./deck.js` dynamically. Every future `register-card` or `register-back` call updates `deck.json` + `deck.js` live — **NEVER rebuild `index.html` again!** The user simply hits `F5` or clicks `↻ 刷新卡池` in their browser to see newly added styles and cards immediately.
 
 ### Step 2 — Query Hexagram + Compile Style & Prompt (Grounded in `ART_BIBLE.md`)
 Run the mandatory lookup & compiler (pass `--art-bible ART_BIBLE.md` so the CLI verifies Phase 0 approval):

@@ -4,9 +4,10 @@
  * Zero-dependency AI-to-AI & Human command-line engine for decoupled 64-Hexagram card production.
  *
  * Commands:
- *   init-workbench --dir <folder> [--title "..."] [--desc "..."]   (one-time clean workbench setup; never needs HTML rebuild!)
- *   init-deck --out <path> [--title "..."] [--desc "..."]
  *   init-art-bible --out <ART_BIBLE.md> --title "..." [--theme "..."] [--style "..."] ...
+ *   confirm-art-bible --art-bible <ART_BIBLE.md> --dir <projectFolder>   (approves Phase 0 AND synchronously spawns the clean zero-rebuild workbench!)
+ *   init-workbench --dir <folder> [--title "..."] [--desc "..."]
+ *   init-deck --out <path> [--title "..."] [--desc "..."]
  *   query [id|name] [--mode brief|deep|all]
  *   search-style [keyword]
  *   add-style --id <id> --name <name> --medium <...> --palette <...> --composition <...> --linework <...> [--tags a,b] [--foil gold]
@@ -258,6 +259,68 @@ function checkArtBibleStatus(biblePath) {
     approved,
     warning: approved ? null : `ART_BIBLE_UNAPPROVED: ${path.basename(abs)} has not been approved by the user yet (Phase 0 checkbox is unchecked). Confirm the Art Bible with the user before generating images!`,
   };
+}
+
+function cmdConfirmArtBible(args) {
+  if (!args['art-bible']) {
+    console.error(JSON.stringify({ ok: false, error: 'Required: --art-bible <ART_BIBLE.md> [--dir <workbenchDir>]' }));
+    process.exit(1);
+  }
+  const biblePath = path.resolve(args['art-bible']);
+  if (!fs.existsSync(biblePath)) {
+    console.error(JSON.stringify({ ok: false, error: `Art Bible not found: ${biblePath}` }));
+    process.exit(1);
+  }
+
+  let md = fs.readFileSync(biblePath, 'utf8');
+  md = md.replace(/- \[ \] \*\*Phase 0/, '- [x] **Phase 0');
+  md = md.replace(/`DRAFT — 待用户确认（未确认前严禁调用生图引擎）`/, '`APPROVED — 已确认并同步生成工作台`');
+  fs.writeFileSync(biblePath, md, 'utf8');
+
+  // Parse title, frameSpec & backSpec JSON blocks from the confirmed Art Bible
+  const titleMatch = md.match(/^#\s*《(.+?)》/m);
+  const title = args.title || (titleMatch ? titleMatch[1] : '自定义 64 卦工作台');
+  const jsonBlocks = [...md.matchAll(/```json\s*([\s\S]*?)```/g)].map(m => {
+    try { return JSON.parse(m[1]); } catch { return null; }
+  }).filter(Boolean);
+  const frameSpec = jsonBlocks[0] || null;
+  const backSpec = jsonBlocks[1] || null;
+
+  const targetDir = path.resolve(args.dir || path.dirname(biblePath));
+  fs.mkdirSync(targetDir, { recursive: true });
+  const deckPath = path.join(targetDir, 'deck.json');
+  const backId = 'unified-back';
+  const deck = {
+    schemaVersion: '2.0.0',
+    deckId: path.basename(targetDir).toLowerCase().replace(/[^a-z0-9-_]/g, '-') || 'iching-deck',
+    title: `${title} · 防重复抽卡工作台`,
+    description: `已根据《${title}》美术执行文档同步建立的零重建工作台：后续新增卡牌只需写入 deck.json，浏览器点「↻ 刷新卡池」即刻生效。`,
+    artBible: path.relative(targetDir, biblePath).replace(/\\/g, '/'),
+    defaultBack: backSpec ? backId : '',
+    defaultFoil: 'matte',
+    defaultFrameSpec: frameSpec || undefined,
+    cardBacks: backSpec ? [{ id: backId, name: `${title} · 统一牌背`, styleId: 'art-bible', image: '', backSpec }] : [],
+    cards: [],
+  };
+  saveDeckManifest(deckPath, deck);
+
+  const htmlDest = path.join(targetDir, args.html || 'index.html');
+  const templateHtml = path.join(ROOT, 'index.html');
+  if (fs.existsSync(templateHtml) && path.resolve(templateHtml) !== path.resolve(htmlDest)) {
+    fs.copyFileSync(templateHtml, htmlDest);
+  }
+
+  console.log(JSON.stringify({
+    ok: true,
+    approved: true,
+    artBible: biblePath,
+    workbenchDir: targetDir,
+    workbenchHtml: htmlDest,
+    manifest: deckPath,
+    syncedFrameSpec: Boolean(frameSpec),
+    syncedUnifiedBack: Boolean(backSpec),
+    nextStep: '美术执行文档已确认，且零重建工作台已同步搭建就绪！现在可以开始按规范生图，每生完一张跑 register-card 后浏览器刷新即可看到，无需再重建工作台。',
+  }, null, 2));
 }
 
 function cmdInitDeck(args) {
@@ -683,6 +746,7 @@ function cmdExport(args) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   switch (args._[0]) {
+    case 'confirm-art-bible': return cmdConfirmArtBible(args);
     case 'init-workbench': return cmdInitWorkbench(args);
     case 'init-deck': return cmdInitDeck(args);
     case 'init-art-bible': return cmdInitArtBible(args);
@@ -696,10 +760,11 @@ function main() {
     case 'register-card': return cmdRegisterCard(args);
     case 'export': return cmdExport(args);
     default:
-      console.log(`I-Ching Card Forge CLI (v2.1.0)
+      console.log(`I-Ching Card Forge CLI (v2.5.0)
 Usage:
   node scripts/forge.js init-art-bible --out <ART_BIBLE.md> --title "..." [--theme "..."] [--style "..."]
-  node scripts/forge.js init-deck --out <my_deck.json> [--title "..."]
+  node scripts/forge.js confirm-art-bible --art-bible <ART_BIBLE.md> --dir <projectDir>
+  node scripts/forge.js init-workbench --dir <projectDir> [--title "..."]
   node scripts/forge.js query [id|name] [--mode brief|deep|all]
   node scripts/forge.js search-style [keyword]
   node scripts/forge.js add-style --id <id> --name <name> --medium <...> --palette <...> --composition <...> --linework <...>
