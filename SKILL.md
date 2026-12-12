@@ -9,9 +9,23 @@ description: >-
   64-hexagram cards in any theme and any visual style using any image-generation engine.
 ---
 
-# I-Ching Card Forge（六十四卦开放式制卡工作流 · V2）
+# I-Ching Card Forge（六十四卦开放式制卡工作流 · V2.1）
 
-A portable, style-agnostic, engine-agnostic workflow for exploring and mass-producing **64-Hexagram (《易经》六十四卦) collectible cards**. Neither the subject theme nor the visual style, card frame, or card back is hardcoded — every deck grows organically from the user's own creative direction.
+A portable, style-agnostic, engine-agnostic workflow for exploring and mass-producing **64-Hexagram (《易经》六十四卦) collectible cards**. Neither the subject theme nor the visual style, card frame, or card back is hardcoded — every deck starts with a **confirmed Art Execution Document (`ART_BIBLE.md`)** and grows organically from the user's creative direction.
+
+---
+
+## Mandatory Pre-Generation Gate: Art Bible First（生图前必先立项《美术执行文档》）
+
+**HARD GATE — NO ART BIBLE, NO IMAGE GENERATION**:
+Before invoking ANY image-generation engine on a new deck or new style:
+1. Align with the user on **theme, visual style, 64-card anti-repetition plan, dynamic frame (`frameSpec`), unified card back, and visual taboos**.
+2. Generate and fill out a persistent project Art Bible (`ART_BIBLE.md`) via:
+   ```bash
+   node scripts/forge.js init-art-bible --out ART_BIBLE.md --title "<卡组名>" --theme "<题材>" --style "<风格描述>"
+   ```
+3. Present `ART_BIBLE.md` to the user for review and **WAIT for explicit user approval** (then mark Phase 0 `[x]` in `ART_BIBLE.md`).
+4. For every subsequent card across all 64 hexagrams (including future conversations or other agents), **always read `ART_BIBLE.md` first** and pass `--art-bible ART_BIBLE.md` to `forge.js compose` / `compose-back` so visual consistency never drifts.
 
 ---
 
@@ -19,7 +33,9 @@ A portable, style-agnostic, engine-agnostic workflow for exploring and mass-prod
 
 **CRITICAL**: Prompts sent to an image engine (Dreamina / built-in image model / Flux / Midjourney / ComfyUI) are authored by the Agent — **NEVER improvised from memory**. Before writing or submitting ANY image prompt, the Agent **MUST** execute the following 5 mandatory checks in order:
 
-1. **Mandatory Lookup 1 — 64-Hexagram Knowledge Base（必查易理知识库）**:
+1. **Mandatory Lookup 0 — Confirmed `ART_BIBLE.md`（必读已确认的美术执行文档）**:
+   - Verify `ART_BIBLE.md` exists and Phase 0 is approved `[x]`. Inherit its exact 5-dimension style rules, color restraint, dynamic `frameSpec`, unified card-back DNA, and taboo list.
+2. **Mandatory Lookup 1 — 64-Hexagram Knowledge Base（必查易理知识库）**:
    - Run `node scripts/forge.js query <hexId|name> --mode all`.
    - Extract and ground the prompt in verified facts: exact upper/lower trigrams (`上X下Y`), bottom-to-top 6-line code, Five Elements interaction (`elementRelation`), classical quote, and cross-theme motif anchors (`brief.motifs`).
    - **Never guess** trigram pairings, hexagram order, or moving-line transitions from memory.
@@ -44,7 +60,20 @@ A portable, style-agnostic, engine-agnostic workflow for exploring and mass-prod
 
 ---
 
-## Standard 6-Step Execution Runbook
+## Standard Execution Runbook
+
+### Step 0 — Lock Style & Write `ART_BIBLE.md` (Wait for User Approval!)
+Before generating a single image, align with the user and write the deck's Art Execution Document:
+
+```bash
+node scripts/forge.js init-art-bible \
+  --out ART_BIBLE.md \
+  --title "千禧梦核六十四卦" \
+  --theme "梦核阈限空间" \
+  --style "35mm复古胶片梦核柔光，池水青与暖橘红双色克制光晕"
+```
+
+Fill in any user-specific visual details/taboos in `ART_BIBLE.md`, show it to the user, and **wait for confirmation** before checking Phase 0 `[x]` and proceeding.
 
 ### Step 1 — Initialize a Clean Project Deck
 Start every new project with a **clean empty deck** (`cards: []`, no pre-baked styles):
@@ -53,8 +82,8 @@ Start every new project with a **clean empty deck** (`cards: []`, no pre-baked s
 node scripts/forge.js init-deck --out my_deck.json --title "我的 64 卦实验卡组"
 ```
 
-### Step 2 — Query Hexagram + Compile Style & Prompt
-Run the mandatory lookup & compiler (supports registered IDs OR pure natural-language `--custom-theme` / `--custom-style`):
+### Step 2 — Query Hexagram + Compile Style & Prompt (Grounded in `ART_BIBLE.md`)
+Run the mandatory lookup & compiler (pass `--art-bible ART_BIBLE.md` so the CLI verifies Phase 0 approval):
 
 ```bash
 node scripts/forge.js query 63 --mode all
@@ -63,7 +92,8 @@ node scripts/forge.js compose \
   --custom-theme "空旷千禧年室内泳池与夕照玻璃温室交界" \
   --custom-style "35mm复古胶片梦核柔光，池水青与暖橘红双色克制光晕" \
   --depth deep \
-  --manifest my_deck.json
+  --manifest my_deck.json \
+  --art-bible ART_BIBLE.md
 ```
 
 The CLI returns both a structured prompt **and** a style-aware starter `frameSpec` + `backSpec`. Refine the natural-language prompt for the target image engine while obeying the 5 Mandatory Rules above.

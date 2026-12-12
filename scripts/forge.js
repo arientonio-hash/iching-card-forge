@@ -5,12 +5,13 @@
  *
  * Commands:
  *   init-deck --out <path> [--title "..."] [--desc "..."]
+ *   init-art-bible --out <ART_BIBLE.md> --title "..." [--theme "..."] [--style "..."] [--medium "..."] [--palette "..."] [--composition "..."] [--linework "..."] [--back-motif "..."] [--taboos "..."]
  *   query [id|name] [--mode brief|deep|all]
  *   search-style [keyword]
  *   add-style --id <id> --name <name> --medium <...> --palette <...> --composition <...> --linework <...> [--tags a,b] [--foil gold]
  *   add-theme --id <id> --name <name> --rule <...> [--tags a,b] [--motif abstract]
- *   compose --hex <id|name> [--theme <id>|--custom-theme "..."] [--style <id>|--custom-style "..."] [--depth brief|deep] [--manifest <path>]
- *   compose-back [--style <id>|--custom-style "..."] [--motif "..."] [--tone dark|light]
+ *   compose --hex <id|name> [--theme <id>|--custom-theme "..."] [--style <id>|--custom-style "..."] [--depth brief|deep] [--manifest <path>] [--art-bible <ART_BIBLE.md>]
+ *   compose-back [--style <id>|--custom-style "..."] [--motif "..."] [--tone dark|light] [--art-bible <ART_BIBLE.md>]
  *   register-back --manifest <path> --id <id> --name <name> [--image <path>] [--style <id>] [--tone dark|light] [--bg <hex>] [--primary <hex>] [--secondary <hex>] [--pattern astrolabe|arch|geometric|seal|minimal] [--set-default]
  *   register-card --manifest <path> --hex <id|name> --theme <id> --style <id> [--image <path>] [--title ...] [--frame-spec '<json>'] [--foil ...] [--back <id>] [--rarity ...] [--prompt ...] [--engine ...] [--lock] [--force]
  *   export --manifest <path> --target game-layered|prompt-pack --out <dir>
@@ -143,6 +144,108 @@ function deriveDynamicSpecs(styleText, hex) {
   };
 
   return { frameSpec, backSpec };
+}
+
+function cmdInitArtBible(args) {
+  const stylesReg = loadJSON(STYLES_PATH);
+  const themesReg = loadJSON(THEMES_PATH);
+  const out = path.resolve(args.out || 'ART_BIBLE.md');
+  const title = args.title || '未命名 64 卦卡组 · 美术执行文档';
+
+  const styleObj = args.style ? stylesReg.styles.find(s => s.id === args.style) : null;
+  const themeObj = args.theme ? themesReg.themes.find(t => t.id === args.theme) : null;
+
+  const styleName = styleObj ? styleObj.name : (args.style || '（待与用户对齐确认：自定义自然语言风格）');
+  const themeName = themeObj ? themeObj.name : (args.theme || '（待与用户对齐确认：自定义题材方向）');
+  const medium = args.medium || (styleObj ? styleObj.medium : '（请明确物理媒介与材质肌理，如哑光黑卡铜版线雕 / 35mm 梦核胶片 / 亚麻布厚涂油画）');
+  const palette = args.palette || (styleObj ? styleObj.palette : '（请明确底色、留白比例与最多几处主点彩，如何呼应本卦上下卦色相）');
+  const composition = args.composition || (styleObj ? styleObj.composition : '（请明确主体占比、视角镜头、顶部呼吸区与底部铭牌留白）');
+  const linework = args.linework || (styleObj ? styleObj.linework : '（请明确线条粗细、笔触颗粒与光影克制度）');
+  const backMotif = args['back-motif'] || '与正面共享同一套材质与色彩 DNA 的 3:4 绝对对称中心图腾/星盘/空间拱门';
+  const taboos = args.taboos || '严禁在画面内画文字/汉字/数字/死边框/六爻线；严禁廉价塑料 3D 光晕；禁止跨风格 i2i 滤镜垫图；人物类默认端庄得体剪裁；禁止覆盖 deck.json 中 locked: true 的已锁定资产';
+
+  const { frameSpec, backSpec } = deriveDynamicSpecs(`${styleName} ${medium} ${palette} ${themeName}`, null);
+
+  const md = `# 《${title}》美术执行文档（Art Bible）
+
+> **状态**：\`DRAFT — 待用户确认（未确认前严禁调用生图引擎）\`
+> **创建日期**：${new Date().toISOString().slice(0, 10)}
+> **核心铁律**：后续 64 卦无论分多少轮、由哪个智能体续画，**每次生图前必读本文件**，确保全套卡面、动态边框与统一牌背视觉语言 100% 统一。
+
+---
+
+## 一、卡组定位与题材宣言
+- **卡组名称**：${title}
+- **表现题材（Theme）**：${themeName}
+- **美学风格（Style）**：${styleName}
+- **世界观与情绪基调**：${args.mood || '（由智能体结合用户对话补全 1~2 句核心氛围定位）'}
+
+---
+
+## 二、5 维视觉圣经（所有 64 卦强制遵循）
+1. **基底媒介（Medium）**：${medium}
+2. **色彩与留白（Palette & Negative Space）**：${palette}
+3. **构图与镜头（Composition）**：${composition}
+4. **线条与光影肌理（Linework & Lighting）**：${linework}
+5. **上下卦色彩呼应原则**：每卦主体局部点彩或氛围光须呼应 \`knowledge/iching_64.json\` 中本卦上卦与下卦的象征色相。
+
+---
+
+## 三、64 卦防撞车主体规划
+- **核心原则**：64 张卡必须「一卦一独特视觉主体/动势」，绝不出现 64 张雷同姿势或单一动物。
+- **品类轮换策略**（按本题材自定义调整）：
+  - 若为人物题材：严格区分动势、视角、器物与服饰剪裁，拒绝正面站桩。
+  - 若为非人物题材：按「生灵瑞兽 / 礼器圣物 / 空间建筑 / 天象奇观 / 抽象符号」多品类错峰分布。
+  - 每画新卦前必须先执行 \`node scripts/forge.js query <卦号> --mode all\` 取材。
+
+---
+
+## 四、配套动态边框（\`frameSpec\`）与统一牌背规范
+### 4.1 动态 SVG 边框参数（随本风格定制）
+\`\`\`json
+${JSON.stringify(frameSpec, null, 2)}
+\`\`\`
+
+### 4.2 同风格统一牌背规范（\`compose-back\` 母本）
+- **核心对称意象**：${backMotif}
+- **风格统一要求**：与正面卡保持完全一致的底色、笔触/颗粒、主辅色与光影质感，3:4 绝对对称、零文字、零人物头像。
+\`\`\`json
+${JSON.stringify(backSpec, null, 2)}
+\`\`\`
+
+---
+
+## 五、绝对红线（视觉禁忌清单）
+- ${taboos.split(/[；;]/).map(s => s.trim()).filter(Boolean).join('\n- ')}
+
+---
+
+## 六、分阶段放行门禁（Checklist）
+- [ ] **Phase 0（开画总闸）**：本《美术执行文档》已由用户审阅并明确确认（勾选 \`[x]\` 后方可进入 Phase 1）
+- [ ] **Phase 1（单卡 + 统一牌背盲测）**：已生成 1 张代表卦正面样卡 + 1 张同风格统一牌背，经视觉验货通过，微调项已回写本文档
+- [ ] **Phase 2（跨主体统一性验证）**：已额外测试 3 个不同主体的卦象，确认 64 卦不撞脸且一眼同套
+- [ ] **Phase 3（批量量产 & 防重绘锁定）**：按批次生图、入库 \`deck.json\` 并标记 \`locked: true\`，同步更新工作台
+`;
+
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, md, 'utf8');
+  console.log(JSON.stringify({ ok: true, path: out, approved: false, frameSpec, backSpec, nextStep: '请完善文档细节并交给用户确认，确认后将 Phase 0 勾选为 [x] 再开始生图。' }, null, 2));
+}
+
+function checkArtBibleStatus(biblePath) {
+  if (!biblePath) return null;
+  const abs = path.resolve(biblePath);
+  if (!fs.existsSync(abs)) {
+    return { exists: false, approved: false, warning: `ART_BIBLE_MISSING: File not found at ${abs}. Run forge.js init-art-bible first!` };
+  }
+  const text = fs.readFileSync(abs, 'utf8');
+  const approved = /\[x\]\s*\*\*Phase 0/i.test(text);
+  return {
+    exists: true,
+    path: abs,
+    approved,
+    warning: approved ? null : `ART_BIBLE_UNAPPROVED: ${path.basename(abs)} has not been approved by the user yet (Phase 0 checkbox is unchecked). Confirm the Art Bible with the user before generating images!`,
+  };
 }
 
 function cmdInitDeck(args) {
@@ -318,9 +421,11 @@ function cmdCompose(args) {
   ].filter(Boolean).join('\n');
 
   const { frameSpec, backSpec } = deriveDynamicSpecs(styleSummary + ' ' + customTheme, h);
+  const artBibleCheck = checkArtBibleStatus(args['art-bible']);
 
   console.log(JSON.stringify({
     ok: true,
+    artBibleCheck,
     lockWarning,
     hexagram: { id: h.id, code: h.code, name: h.name, symbol: h.symbol, upper: h.upper, lower: h.lower, bits: h.bits },
     themeId: themeObj ? themeObj.id : 'custom',
@@ -354,8 +459,10 @@ function cmdComposeBack(args) {
     `【牌背铁律】绝不出现任何文字、汉字、英文字母、数字、人物头像或水印，确保翻转前后风格高度统一、高级耐看。`,
   ].join('\n');
 
+  const artBibleCheck = checkArtBibleStatus(args['art-bible']);
   console.log(JSON.stringify({
     ok: true,
+    artBibleCheck,
     styleId: styleObj ? styleObj.id : 'custom',
     derivedBackSpec: backSpec,
     prompt,
@@ -534,6 +641,7 @@ function main() {
   const args = parseArgs(process.argv.slice(2));
   switch (args._[0]) {
     case 'init-deck': return cmdInitDeck(args);
+    case 'init-art-bible': return cmdInitArtBible(args);
     case 'query': return cmdQuery(args);
     case 'search-style': return cmdSearchStyle(args);
     case 'add-style': return cmdAddStyle(args);
@@ -544,15 +652,16 @@ function main() {
     case 'register-card': return cmdRegisterCard(args);
     case 'export': return cmdExport(args);
     default:
-      console.log(`I-Ching Card Forge CLI (v2.0.0)
+      console.log(`I-Ching Card Forge CLI (v2.1.0)
 Usage:
+  node scripts/forge.js init-art-bible --out <ART_BIBLE.md> --title "..." [--theme "..."] [--style "..."]
   node scripts/forge.js init-deck --out <my_deck.json> [--title "..."]
   node scripts/forge.js query [id|name] [--mode brief|deep|all]
   node scripts/forge.js search-style [keyword]
   node scripts/forge.js add-style --id <id> --name <name> --medium <...> --palette <...> --composition <...> --linework <...>
   node scripts/forge.js add-theme --id <id> --name <name> --rule <...>
-  node scripts/forge.js compose --hex <id|name> [--theme <id>|--custom-theme "..."] [--style <id>|--custom-style "..."] [--depth brief|deep] [--manifest <path>]
-  node scripts/forge.js compose-back [--style <id>|--custom-style "..."] [--motif "..."] [--tone dark|light]
+  node scripts/forge.js compose --hex <id|name> [--theme <id>|--custom-theme "..."] [--style <id>|--custom-style "..."] [--depth brief|deep] [--manifest <path>] [--art-bible <ART_BIBLE.md>]
+  node scripts/forge.js compose-back [--style <id>|--custom-style "..."] [--motif "..."] [--tone dark|light] [--art-bible <ART_BIBLE.md>]
   node scripts/forge.js register-back --manifest <path> --id <id> --name <name> [--image <path>] [--set-default]
   node scripts/forge.js register-card --manifest <path> --hex <id|name> --theme <id> --style <id> [--image <path>] [--frame-spec '<json>'] [--lock]
   node scripts/forge.js export --manifest <path> --target game-layered|prompt-pack --out <dir>`);
