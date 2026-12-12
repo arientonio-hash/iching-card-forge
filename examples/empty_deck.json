@@ -1,10 +1,11 @@
 {
-  "schemaVersion": "2.0.0",
+  "schemaVersion": "2.1.0",
   "deckId": "clean-workspace",
-  "title": "I-Ching Card Forge · 开放式防重复抽卡工作台",
-  "description": "干净零预设的自由工作台：不强行内置任何固定风格。可由智能体按你的自然语言生成并写入卡组，也可在页面内直接导入 deck.json、上传本地卡面/牌背图、或实时自定义与卡牌风格匹配的动态边框与统一牌背。",
+  "title": "I-Ching Card Forge · 多风格统一防重复抽卡工作台",
+  "description": "同一个工作台按风格自动分类收纳所有套系：不内置固定预设，每确认一套美术执行文档自动追加风格分类，零重建实时刷新。",
   "defaultBack": "",
   "defaultFoil": "matte",
+  "suites": [],
   "cardBacks": [],
   "cards": []
 }

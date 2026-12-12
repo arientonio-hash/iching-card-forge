@@ -263,7 +263,7 @@ function checkArtBibleStatus(biblePath) {
 
 function cmdConfirmArtBible(args) {
   if (!args['art-bible']) {
-    console.error(JSON.stringify({ ok: false, error: 'Required: --art-bible <ART_BIBLE.md> [--dir <workbenchDir>]' }));
+    console.error(JSON.stringify({ ok: false, error: 'Required: --art-bible <ART_BIBLE.md> [--dir <workbenchDir>] [--suite-id <id>]' }));
     process.exit(1);
   }
   const biblePath = path.resolve(args['art-bible']);
@@ -274,12 +274,19 @@ function cmdConfirmArtBible(args) {
 
   let md = fs.readFileSync(biblePath, 'utf8');
   md = md.replace(/- \[ \] \*\*Phase 0/, '- [x] **Phase 0');
-  md = md.replace(/`DRAFT — 待用户确认（未确认前严禁调用生图引擎）`/, '`APPROVED — 已确认并同步生成工作台`');
+  md = md.replace(/`DRAFT — 待用户确认（未确认前严禁调用生图引擎）`/, '`APPROVED — 已确认并同步入驻统一工作台`');
   fs.writeFileSync(biblePath, md, 'utf8');
 
-  // Parse title, frameSpec & backSpec JSON blocks from the confirmed Art Bible
+  // Parse title, style name, frameSpec & backSpec JSON blocks from the confirmed Art Bible
   const titleMatch = md.match(/^#\s*《(.+?)》/m);
-  const title = args.title || (titleMatch ? titleMatch[1] : '自定义 64 卦工作台');
+  const styleLineMatch = md.match(/-\s*\*\*美学风格（Style）\*\*：(.+)/);
+  const title = args.title || (titleMatch ? titleMatch[1] : '自定义风格');
+  const styleLabel = args['suite-name'] || (styleLineMatch ? styleLineMatch[1].trim() : title);
+  const suiteId = (args['suite-id'] || title)
+    .toLowerCase()
+    .replace(/[^a-z0-9\u4e00-\u9fa5_-]+/g, '-')
+    .replace(/^-+|-+$/g, '') || ('suite-' + Date.now());
+
   const jsonBlocks = [...md.matchAll(/```json\s*([\s\S]*?)```/g)].map(m => {
     try { return JSON.parse(m[1]); } catch { return null; }
   }).filter(Boolean);
@@ -289,37 +296,69 @@ function cmdConfirmArtBible(args) {
   const targetDir = path.resolve(args.dir || path.dirname(biblePath));
   fs.mkdirSync(targetDir, { recursive: true });
   const deckPath = path.join(targetDir, 'deck.json');
-  const backId = 'unified-back';
-  const deck = {
-    schemaVersion: '2.0.0',
-    deckId: path.basename(targetDir).toLowerCase().replace(/[^a-z0-9-_]/g, '-') || 'iching-deck',
-    title: `${title} · 防重复抽卡工作台`,
-    description: `已根据《${title}》美术执行文档同步建立的零重建工作台：后续新增卡牌只需写入 deck.json，浏览器点「↻ 刷新卡池」即刻生效。`,
+  const htmlDest = path.join(targetDir, args.html || 'index.html');
+
+  // APPEND/MERGE into the SINGLE unified workbench deck (never wipe existing styles or cards!)
+  const deck = fs.existsSync(deckPath)
+    ? loadJSON(deckPath)
+    : {
+        schemaVersion: '2.1.0',
+        deckId: path.basename(targetDir).toLowerCase().replace(/[^a-z0-9-_]/g, '-') || 'iching-workbench',
+        title: 'I-Ching Card Forge · 多风格统一防重复抽卡工作台',
+        description: '同一个工作台按风格自动分类收纳所有套系：新增风格确认规范后自动追加分类，零重建实时刷新。',
+        defaultBack: '',
+        defaultFoil: 'matte',
+        suites: [],
+        cardBacks: [],
+        cards: [],
+      };
+
+  if (!Array.isArray(deck.suites)) deck.suites = [];
+  if (!Array.isArray(deck.cardBacks)) deck.cardBacks = [];
+  if (!Array.isArray(deck.cards)) deck.cards = [];
+
+  const backId = `back_${suiteId}`;
+  if (backSpec) {
+    const bEntry = { id: backId, name: `${title} · 统一牌背`, suiteId, styleId: suiteId, image: '', backSpec };
+    const bIdx = deck.cardBacks.findIndex(b => b.id === backId);
+    if (bIdx >= 0) deck.cardBacks[bIdx] = { ...deck.cardBacks[bIdx], ...bEntry, image: deck.cardBacks[bIdx].image || '' };
+    else deck.cardBacks.push(bEntry);
+    if (!deck.defaultBack) deck.defaultBack = backId;
+  }
+
+  const suiteEntry = {
+    id: suiteId,
+    name: title,
+    styleLabel,
     artBible: path.relative(targetDir, biblePath).replace(/\\/g, '/'),
     defaultBack: backSpec ? backId : '',
-    defaultFoil: 'matte',
-    defaultFrameSpec: frameSpec || undefined,
-    cardBacks: backSpec ? [{ id: backId, name: `${title} · 统一牌背`, styleId: 'art-bible', image: '', backSpec }] : [],
-    cards: [],
+    frameSpec: frameSpec || undefined,
   };
+  const sIdx = deck.suites.findIndex(s => s.id === suiteId);
+  if (sIdx >= 0) deck.suites[sIdx] = suiteEntry;
+  else deck.suites.push(suiteEntry);
+
   saveDeckManifest(deckPath, deck);
 
-  const htmlDest = path.join(targetDir, args.html || 'index.html');
+  // Spawn the single static workbench HTML ONLY if it does not exist yet!
+  let workbenchCreatedNow = false;
   const templateHtml = path.join(ROOT, 'index.html');
-  if (fs.existsSync(templateHtml) && path.resolve(templateHtml) !== path.resolve(htmlDest)) {
+  if (!fs.existsSync(htmlDest) && fs.existsSync(templateHtml) && path.resolve(templateHtml) !== path.resolve(htmlDest)) {
     fs.copyFileSync(templateHtml, htmlDest);
+    workbenchCreatedNow = true;
   }
 
   console.log(JSON.stringify({
     ok: true,
     approved: true,
-    artBible: biblePath,
-    workbenchDir: targetDir,
+    workbenchCreatedNow,
+    totalSuitesInWorkbench: deck.suites.length,
+    suite: suiteEntry,
     workbenchHtml: htmlDest,
     manifest: deckPath,
-    syncedFrameSpec: Boolean(frameSpec),
-    syncedUnifiedBack: Boolean(backSpec),
-    nextStep: '美术执行文档已确认，且零重建工作台已同步搭建就绪！现在可以开始按规范生图，每生完一张跑 register-card 后浏览器刷新即可看到，无需再重建工作台。',
+    nextStep: workbenchCreatedNow
+      ? '首次确认美术规范：已同步建立统一工作台并创建首个风格分类！后续新增风格将自动追加到同一工作台。'
+      : '新风格规范已确认并自动追加为同一工作台的新风格分类！无需重建工作台，浏览器点「↻ 刷新卡池」即可看到新分类。',
   }, null, 2));
 }
 
@@ -641,9 +680,14 @@ function cmdRegisterCard(args) {
     process.exit(2);
   }
 
+  const suiteId = args.suite || args.style;
+  const matchedSuite = (mf.suites || []).find(s => s.id === suiteId || s.name === suiteId);
+
   let frameSpec;
   if (args['frame-spec']) {
     frameSpec = JSON.parse(args['frame-spec']);
+  } else if (matchedSuite && matchedSuite.frameSpec) {
+    frameSpec = { ...matchedSuite.frameSpec };
   } else {
     const desc = styleObj ? `${styleObj.name} ${styleObj.medium} ${styleObj.palette}` : `${args.style} ${args.theme}`;
     frameSpec = deriveDynamicSpecs(desc, h).frameSpec;
@@ -652,14 +696,15 @@ function cmdRegisterCard(args) {
   const card = {
     uid,
     hexId: h.id,
+    suiteId: matchedSuite ? matchedSuite.id : suiteId,
     themeId: args.theme,
     styleId: args.style,
-    title: args.title || `${h.name} · ${styleObj ? styleObj.name.split(' · ')[0] : args.style}`,
+    title: args.title || `${h.name} · ${matchedSuite ? matchedSuite.name : (styleObj ? styleObj.name.split(' · ')[0] : args.style)}`,
     subtitle: args.subtitle || `${args.theme} × ${args.style}`,
     image: args.image || '',
     frameSpec,
     foil: args.foil || (styleObj ? styleObj.defaultFoil : 'matte'),
-    back: args.back || mf.defaultBack || '',
+    back: args.back || (matchedSuite && matchedSuite.defaultBack) || mf.defaultBack || '',
     rarity: args.rarity || (h.isPure ? 'SP' : 'SSR'),
     prompt: args.prompt || '',
     engine: args.engine || 'custom',

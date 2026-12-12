@@ -79,16 +79,19 @@ node scripts/forge.js init-art-bible \
 
 Fill in any user-specific visual details/taboos in `ART_BIBLE.md`, show it to the user, and **wait for confirmation** before checking Phase 0 `[x]` and proceeding.
 
-### Step 1 — Confirm `ART_BIBLE.md` & Synchronously Spawn the Zero-Rebuild Workbench (ONE STEP!)
-Once the user approves `ART_BIBLE.md`, run `confirm-art-bible`. This marks Phase 0 `[x]` AND synchronously creates the clean zero-rebuild workbench (`index.html` + `deck.json` + `deck.js`) pre-wired to your confirmed dynamic frame & unified card back — **before generating the first image**:
+### Step 1 — Confirm `ART_BIBLE.md` & Register Style Category into the Single Unified Workbench!
+Once the user approves `ART_BIBLE.md`, run `confirm-art-bible` pointing to the **single shared workbench directory** (`--dir ./workbench`).
+- **First style**: creates the single static workbench (`index.html` + `deck.json` + `deck.js`) and registers the 1st style category (`suites[]`) + its unified card back.
+- **Every new style after that**: appends a **new style category** into the **SAME** `deck.json` without overwriting previous styles or rebuilding `index.html`!
 
 ```bash
 node scripts/forge.js confirm-art-bible \
-  --art-bible ./my-iching-project/ART_BIBLE.md \
-  --dir ./my-iching-project
+  --art-bible ./workbench/ART_BIBLE_dreamcore.md \
+  --suite-id dreamcore \
+  --dir ./workbench
 ```
 
-> **Zero-Rebuild Architecture**: The workbench (`index.html`) is created **once right after Art Bible approval** and loads `./deck.json` / `./deck.js` dynamically. Every future `register-card` or `register-back` call updates `deck.json` + `deck.js` live — **NEVER rebuild `index.html` again!** The user simply hits `F5` or clicks `↻ 刷新卡池` in their browser to see newly added styles and cards immediately.
+> **One Workbench, Unlimited Style Categories**: All styles live inside ONE workbench organized by **Style Category Tabs (`🎨 风格分类`)**. Users can browse/draw within a single style category or across all styles, and simply click `↻ 刷新卡池` (or `F5`) as new styles and cards are added — **NEVER rebuild `index.html`!**
 
 ### Step 2 — Query Hexagram + Compile Style & Prompt (Grounded in `ART_BIBLE.md`)
 Run the mandatory lookup & compiler (pass `--art-bible ART_BIBLE.md` so the CLI verifies Phase 0 approval):

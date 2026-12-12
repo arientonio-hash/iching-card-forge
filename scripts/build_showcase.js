@@ -331,20 +331,21 @@ const html = `<!DOCTYPE html>
 
   <!-- STRUCTURED 3-COLUMN PRIMARY CONTROL BAR -->
   <div class="toolbar">
-    <!-- Column 1 -->
+    <!-- Column 1: Style Categories & View Mode -->
     <div class="ctrl-box">
       <div class="ctrl-head">
-        <h3>1. 卦象与风格专场切换</h3>
-        <span class="sub-label" id="poolCountLabel">0 张卡</span>
+        <h3>1. 风格分类切换 &amp; 展示视图</h3>
+        <span class="sub-label" id="poolCountLabel">0 套风格 · 0 张卡</span>
       </div>
+      <div class="btn-group" id="styleCategoryBtns"></div>
       <div class="btn-group" id="modeBtns">
-        <button class="pill active" data-mode="gallery">★ 按卦分组全览</button>
-        <button class="pill" data-mode="fan">🪭 扇形手牌</button>
-        <button class="pill" data-mode="gacha">✦ 防重复抽牌台</button>
-        <button class="pill" data-mode="backs">★ 牌背特写</button>
-        <button class="pill" data-mode="matrix">📋 64 卦矩阵</button>
+        <button class="pill subtle active" data-mode="by-style">🎨 按风格分类陈列</button>
+        <button class="pill subtle" data-mode="by-hex">☯ 按卦象横评</button>
+        <button class="pill subtle" data-mode="fan">🪭 扇形手牌</button>
+        <button class="pill subtle" data-mode="gacha">✦ 防重复抽牌台</button>
+        <button class="pill subtle" data-mode="backs">★ 牌背特写</button>
+        <button class="pill subtle" data-mode="matrix">📋 64 卦矩阵</button>
       </div>
-      <div class="btn-group" id="dynamicScopeBtns"></div>
     </div>
 
     <!-- Column 2 -->
@@ -474,8 +475,8 @@ let MANIFEST = (window.__ICHING_DECK__ && Array.isArray(window.__ICHING_DECK__.c
 const HEX_BY_ID = {};
 KB.hexagrams.forEach(h => { HEX_BY_ID[h.id] = h; });
 
-let currentMode = 'gallery';
-let scopeFilter = 'all'; // 'all' | 'hex:<id>' | 'style:<styleId>'
+let currentMode = 'by-style';
+let activeStyleId = 'all'; // 'all' | specific suiteId / styleId
 let foilOverride = 'auto';
 let activeBackId = MANIFEST.defaultBack || '';
 let defaultBackPattern = 'astrolabe';
@@ -485,10 +486,30 @@ let flippedSet = new Set();
 let movingLineByHex = {};
 let activeYaoHexId = 63;
 
-// Strict No-Repeat Deck Draw State
+// Strict No-Repeat Deck Draw State (scoped cleanly to activeStyleId!)
 let remainingUids = [];
 let drawnHistory = [];
 let lastDrawnUids = [];
+
+function getAllSuites() {
+  const map = new Map();
+  (MANIFEST.suites || []).forEach(s => map.set(s.id, { ...s }));
+  (MANIFEST.cards || []).forEach(c => {
+    const sid = c.suiteId || c.styleId || 'default';
+    if (!map.has(sid)) map.set(sid, { id: sid, name: c.styleId || sid, defaultBack: c.back || '' });
+  });
+  return [...map.values()];
+}
+
+function getCardSuiteId(c) {
+  return c.suiteId || c.styleId || 'default';
+}
+
+function getFilteredCards() {
+  const cards = MANIFEST.cards || [];
+  if (activeStyleId === 'all') return cards;
+  return cards.filter(c => getCardSuiteId(c) === activeStyleId);
+}
 
 function shuffle(arr) {
   const a = arr.slice();
@@ -500,25 +521,33 @@ function shuffle(arr) {
 }
 
 function resetDeck() {
-  remainingUids = shuffle((MANIFEST.cards || []).map(c => c.uid));
+  remainingUids = shuffle(getFilteredCards().map(c => c.uid));
   drawnHistory = [];
   lastDrawnUids = [];
   updateDeckBar();
 }
 
 function updateDeckBar() {
-  const total = (MANIFEST.cards || []).length;
+  const suites = getAllSuites();
+  const scopedCards = getFilteredCards();
+  const totalAll = (MANIFEST.cards || []).length;
+  const totalScoped = scopedCards.length;
   const rem = remainingUids.length;
-  document.getElementById('deckTitle').textContent = MANIFEST.title || 'I-Ching Card Forge · 开放式防重复抽卡工作台';
+  const curSuiteObj = suites.find(s => s.id === activeStyleId);
+  const scopeTitle = activeStyleId === 'all' ? '全部风格汇总' : ('风格分类：' + (curSuiteObj ? curSuiteObj.name : activeStyleId));
+
+  document.getElementById('deckTitle').textContent = MANIFEST.title || 'I-Ching Card Forge · 多风格统一防重复抽卡工作台';
   document.getElementById('deckDesc').textContent = MANIFEST.description || '';
-  document.getElementById('poolCountLabel').textContent = total + ' 张卡';
-  document.getElementById('deckStatus').textContent = total === 0
-    ? '防重复无放回牌堆：当前 0 张（干净空工作台，等待导入或由智能体写入卡组）'
-    : '防重复无放回牌堆：剩余 ' + rem + ' / ' + total + ' 张（本轮已抽 ' + drawnHistory.length + ' 张，绝不重复）';
+  document.getElementById('poolCountLabel').textContent = suites.length + ' 套风格 · ' + totalAll + ' 张卡';
+  document.getElementById('deckStatus').textContent = totalAll === 0
+    ? (suites.length > 0
+        ? '已入驻 ' + suites.length + ' 套风格规范（0 张卡，等待智能体生图入库后点「↻ 刷新卡池」）'
+        : '防重复无放回牌堆：当前 0 张（干净空工作台，确认首套美术规范后自动入驻风格分类）')
+    : '【' + scopeTitle + '】防重复牌堆剩余 ' + rem + ' / ' + totalScoped + ' 张（本轮已抽 ' + drawnHistory.length + ' 张，绝不重复）';
   document.getElementById('draw3Btn').disabled = rem === 0;
   document.getElementById('draw1Btn').disabled = rem === 0;
-  document.getElementById('reshuffleBtn').disabled = total === 0;
-  document.getElementById('flipAllBtn').disabled = total === 0;
+  document.getElementById('reshuffleBtn').disabled = totalScoped === 0;
+  document.getElementById('flipAllBtn').disabled = totalScoped === 0;
 
   const chips = document.getElementById('drawnChips');
   if (!drawnHistory.length) {
@@ -534,43 +563,20 @@ function updateDeckBar() {
   }
 }
 
-function getFilteredCards() {
-  const cards = MANIFEST.cards || [];
-  if (scopeFilter === 'all') return cards;
-  if (scopeFilter.startsWith('hex:')) {
-    const id = parseInt(scopeFilter.slice(4), 10);
-    return cards.filter(c => c.hexId === id);
-  }
-  if (scopeFilter.startsWith('style:')) {
-    const st = scopeFilter.slice(6);
-    return cards.filter(c => c.styleId === st);
-  }
-  return cards;
-}
-
-/* Column 1 dynamic scope pills (auto-built from current deck, ZERO hardcoded presets!) */
+/* Column 1: Prominent Style Category Tabs (ZERO hardcoded presets — grows automatically!) */
 function renderScopePills() {
-  const box = document.getElementById('dynamicScopeBtns');
+  const box = document.getElementById('styleCategoryBtns');
+  const suites = getAllSuites();
   const cards = MANIFEST.cards || [];
-  if (!cards.length) {
-    box.innerHTML = '<span class="sub-label">智能体生图入库后，此处自动按卦象与风格生成专场按钮</span>';
+  if (!suites.length) {
+    box.innerHTML = '<span class="sub-label">确认美术执行文档并生图后，此处自动按风格生成分类标签</span>';
     return;
   }
-  const hexIds = [...new Set(cards.map(c => c.hexId))].sort((a, b) => a - b);
-  const styles = [...new Set(cards.map(c => c.styleId))];
-
-  let html = \`<button class="pill subtle \${scopeFilter === 'all' ? 'active' : ''}" data-scope="all">全部 (\${cards.length})</button>\`;
-  hexIds.forEach(id => {
-    const h = HEX_BY_ID[id];
-    const k = 'hex:' + id;
-    html += \`<button class="pill subtle \${scopeFilter === k ? 'active' : ''}" data-scope="\${k}">No.\${h.code} \${h.name}</button>\`;
+  let html = \`<button class="pill \${activeStyleId === 'all' ? 'active' : ''}" data-suite="all">★ 全部风格 (\${cards.length})</button>\`;
+  suites.forEach(s => {
+    const cnt = cards.filter(c => getCardSuiteId(c) === s.id).length;
+    html += \`<button class="pill \${activeStyleId === s.id ? 'active' : ''}" data-suite="\${s.id}">🎨 \${s.name} (\${cnt})</button>\`;
   });
-  if (styles.length > 1) {
-    styles.forEach(st => {
-      const k = 'style:' + st;
-      html += \`<button class="pill subtle \${scopeFilter === k ? 'active' : ''}" data-scope="\${k}">风格：\${st}</button>\`;
-    });
-  }
   box.innerHTML = html;
 }
 
@@ -1000,12 +1006,12 @@ function renderStage() {
 
   const visibleCards = getFilteredCards();
 
-  if (!(MANIFEST.cards || []).length) {
-    root.innerHTML = \`
-      <div class="empty-canvas">
-        <h2>干净空白工作台 · 零预设束缚</h2>
-        <p>本工作台默认<strong>不内置任何固定风格或预塞卡牌</strong>。<br/>告诉智能体你想要的风格并确认《美术执行文档（ART_BIBLE.md）》后，生成的卡牌、配套动态边框与统一风格牌背会自动装入本工作台；抽出的每一张牌也会直接留在工作台上陈列，重新洗牌前绝不重复！</p>
-      </div>\`;
+  if (!visibleCards.length) {
+    const suites = getAllSuites();
+    const curSuite = suites.find(s => s.id === activeStyleId);
+    root.innerHTML = curSuite
+      ? \`<div class="empty-canvas"><h2>🎨 风格分类「\${curSuite.name}」已就绪（0 张卡）</h2><p>本风格的美术执行文档已确认并入驻工作台！智能体按规范生图并登记后，点击右上角 <strong>「↻ 刷新卡池」</strong> 即可直接看到本套风格的卡牌与统一牌背。</p></div>\`
+      : \`<div class="empty-canvas"><h2>干净空白工作台 · 零预设束缚</h2><p>本工作台默认<strong>不内置任何固定风格或预塞卡牌</strong>。<br/>告诉智能体你想要的风格并确认《美术执行文档（ART_BIBLE.md）》后，每套新风格都会自动追加为工作台里的一个独立「风格分类」；生成的卡牌只需刷新即刻入列，无需重建工作台！</p></div>\`;
     return;
   }
 
@@ -1047,24 +1053,46 @@ function renderStage() {
     return;
   }
 
-  // Orderly Hexagram-Grouped Gallery (with crisp Row Banners!)
-  const grouped = new Map();
-  visibleCards.forEach(c => {
-    if (!grouped.has(c.hexId)) grouped.set(c.hexId, []);
-    grouped.get(c.hexId).push(c);
-  });
-  [...grouped.entries()].sort((a, b) => a[0] - b[0]).forEach(([hexId, list]) => {
-    const h = HEX_BY_ID[hexId];
-    const mIdx = movingLineByHex[hexId];
-    const changeNote = (typeof mIdx === 'number' && mIdx >= 0)
-      ? \` ｜ 当前模拟：\${h.deep.movingLines[mIdx].lineTitle} → 变卦「\${h.deep.movingLines[mIdx].toName}」\`
-      : '';
+  if (currentMode === 'by-hex') {
+    // Group by Hexagram for cross-style side-by-side comparison
+    const grouped = new Map();
+    visibleCards.forEach(c => {
+      if (!grouped.has(c.hexId)) grouped.set(c.hexId, []);
+      grouped.get(c.hexId).push(c);
+    });
+    [...grouped.entries()].sort((a, b) => a[0] - b[0]).forEach(([hexId, list]) => {
+      const h = HEX_BY_ID[hexId];
+      const mIdx = movingLineByHex[hexId];
+      const changeNote = (typeof mIdx === 'number' && mIdx >= 0)
+        ? \` ｜ 当前模拟：\${h.deep.movingLines[mIdx].lineTitle} → 变卦「\${h.deep.movingLines[mIdx].toName}」\`
+        : '';
+      const sec = document.createElement('div');
+      sec.className = 'hex-row-section';
+      sec.innerHTML = \`
+        <div class="row-banner">
+          <strong>No.\${h.code} \${h.name} \${h.symbol}（上\${h.upper}下\${h.lower} · \${h.deep.palace}）</strong>
+          <span>本卦已收录 \${list.length} 套风格\${changeNote}</span>
+        </div>
+        <div class="gallery-3col"></div>\`;
+      const grid = sec.querySelector('.gallery-3col');
+      list.forEach(c => grid.appendChild(createCardElement(c)));
+      root.appendChild(sec);
+    });
+    return;
+  }
+
+  // Default: Orderly Style-Category Sections (each style gets its own crisp categorized section!)
+  const suites = getAllSuites();
+  const targetSuites = activeStyleId === 'all' ? suites : suites.filter(s => s.id === activeStyleId);
+  targetSuites.forEach(suite => {
+    const list = visibleCards.filter(c => getCardSuiteId(c) === suite.id).sort((a, b) => a.hexId - b.hexId);
+    if (!list.length && activeStyleId === 'all') return;
     const sec = document.createElement('div');
     sec.className = 'hex-row-section';
     sec.innerHTML = \`
       <div class="row-banner">
-        <strong>No.\${h.code} \${h.name} \${h.symbol}（上\${h.upper}下\${h.lower} · \${h.deep.palace}）</strong>
-        <span>本卦已收录 \${list.length} 张卡\${changeNote}</span>
+        <strong>🎨 风格分类 · \${suite.name}</strong>
+        <span>\${suite.styleLabel || suite.id} ｜ 本套系已收录 \${list.length} 张卡\${suite.artBible ? ' ｜ 规范：' + suite.artBible : ''}</span>
       </div>
       <div class="gallery-3col"></div>\`;
     const grid = sec.querySelector('.gallery-3col');
@@ -1124,16 +1152,20 @@ document.getElementById('modeBtns').onclick = e => {
   renderStage();
 };
 
-document.getElementById('dynamicScopeBtns').onclick = e => {
-  const b = e.target.closest('[data-scope]');
+document.getElementById('styleCategoryBtns').onclick = e => {
+  const b = e.target.closest('[data-suite]');
   if (!b) return;
-  scopeFilter = b.dataset.scope;
-  if (scopeFilter.startsWith('hex:')) {
-    activeYaoHexId = parseInt(scopeFilter.slice(4), 10);
+  activeStyleId = b.dataset.suite;
+  const curSuite = getAllSuites().find(s => s.id === activeStyleId);
+  if (curSuite && curSuite.defaultBack) {
+    activeBackId = curSuite.defaultBack;
+  } else if (activeStyleId === 'all') {
+    activeBackId = '';
   }
+  resetDeck();
   if (currentMode === 'backs' || currentMode === 'matrix') {
-    currentMode = 'gallery';
-    document.querySelectorAll('#modeBtns .pill').forEach(p => p.classList.toggle('active', p.dataset.mode === 'gallery'));
+    currentMode = 'by-style';
+    document.querySelectorAll('#modeBtns .pill').forEach(p => p.classList.toggle('active', p.dataset.mode === 'by-style'));
   }
   renderAll();
 };
