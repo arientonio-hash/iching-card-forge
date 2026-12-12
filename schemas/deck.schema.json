@@ -1,25 +1,40 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/iching-card-forge/schemas/deck.schema.json",
-  "title": "I-Ching Card Forge Deck Manifest",
-  "description": "Standard AI-to-AI and game-engine interoperable deck manifest with anti-duplicate lock tracking, decoupled theme/style IDs, holographic foil & frame metadata.",
+  "$id": "https://github.com/arientonio-hash/iching-card-forge/schemas/deck.schema.json",
+  "title": "I-Ching Card Forge Deck Manifest (V2)",
+  "description": "Clean, style-agnostic deck manifest supporting style- & content-driven dynamic frameSpec, unified deck-wide cardBacks, anti-duplicate lock flags, and AI-to-AI interoperability.",
   "type": "object",
   "required": ["schemaVersion", "deckId", "title", "cards"],
   "properties": {
-    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "schemaVersion": { "type": "string", "const": "2.0.0" },
     "deckId": { "type": "string", "pattern": "^[a-z0-9-_]+$" },
     "title": { "type": "string" },
     "description": { "type": "string" },
     "defaultBack": { "type": "string" },
     "defaultFoil": { "type": "string", "enum": ["matte", "cosmos", "gold", "rainbow", "alt-parallax"] },
-    "exportProfile": {
-      "type": "object",
-      "properties": {
-        "aspectRatio": { "type": "string", "default": "5:7" },
-        "recommendedResolution": { "type": "string", "default": "1000x1400" },
-        "targets": {
-          "type": "array",
-          "items": { "type": "string", "enum": ["showcase", "game-layered", "prompt-pack"] }
+    "cardBacks": {
+      "type": "array",
+      "description": "Style-matched unified card backs defined for this deck. Users can freely switch the active deck-wide back in the studio.",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "styleId": { "type": "string" },
+          "image": { "type": "string", "description": "Optional generated 2K card-back image; if empty, rendered dynamically via backSpec." },
+          "prompt": { "type": "string" },
+          "backSpec": {
+            "type": "object",
+            "properties": {
+              "tone": { "type": "string", "enum": ["dark", "light"] },
+              "bgColor": { "type": "string" },
+              "primaryColor": { "type": "string" },
+              "secondaryColor": { "type": "string" },
+              "pattern": { "type": "string", "enum": ["astrolabe", "arch", "geometric", "seal", "minimal"] },
+              "centerGlyph": { "type": "string" }
+            }
+          }
         }
       }
     },
@@ -29,20 +44,38 @@
         "type": "object",
         "required": ["uid", "hexId", "themeId", "styleId", "locked"],
         "properties": {
-          "uid": { "type": "string", "description": "Unique card instance ID (e.g. hex63_dreamcore_liminal)" },
+          "uid": { "type": "string" },
           "hexId": { "type": "integer", "minimum": 1, "maximum": 64 },
           "themeId": { "type": "string" },
           "styleId": { "type": "string" },
           "title": { "type": "string" },
           "subtitle": { "type": "string" },
-          "image": { "type": "string", "description": "Relative or URL path to generated artwork; omit or leave empty to render procedural SVG preview." },
-          "frame": { "type": "string", "enum": ["blackgold", "qinghua", "baimiao", "lacquer", "astral", "cloisonne", "dunhuang"] },
+          "image": { "type": "string" },
+          "frameSpec": {
+            "type": "object",
+            "description": "Dynamic parametric SVG frame derived from this card's visual style and hexagram content.",
+            "properties": {
+              "shape": { "type": "string", "enum": ["rounded", "chamfered", "sharp", "arch", "double-fine"] },
+              "borderStyle": { "type": "string", "enum": ["hairline", "double", "dashed", "bold-double"] },
+              "primaryColor": { "type": "string" },
+              "secondaryColor": { "type": "string" },
+              "plateTone": { "type": "string", "enum": ["dark", "light", "frosted"] },
+              "plateBg": { "type": "string" },
+              "titleColor": { "type": "string" },
+              "subtitleColor": { "type": "string" },
+              "lineColor": { "type": "string" },
+              "movingLineColor": { "type": "string" },
+              "cornerMotif": { "type": "string", "enum": ["gem", "seal", "star", "bracket", "dot", "none"] },
+              "topEmblem": { "type": "string", "enum": ["star", "ring", "crescent", "none"] },
+              "fontStyle": { "type": "string", "enum": ["serif", "sans", "mono"] }
+            }
+          },
           "foil": { "type": "string", "enum": ["matte", "cosmos", "gold", "rainbow", "alt-parallax"] },
           "back": { "type": "string" },
-          "rarity": { "type": "string", "enum": ["N", "R", "SR", "SSR", "SP", "ALT"] },
+          "rarity": { "type": "string" },
           "prompt": { "type": "string" },
           "engine": { "type": "string" },
-          "locked": { "type": "boolean", "description": "When true, forge CLI and agents MUST NOT regenerate or overwrite this card." },
+          "locked": { "type": "boolean" },
           "note": { "type": "string" }
         }
       }

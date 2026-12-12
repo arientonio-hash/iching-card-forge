@@ -1,123 +1,115 @@
 ---
 name: iching-card-forge
 description: >-
-  Decoupled 64-Hexagram (I-Ching) card creation workflow, two-tier I-Ching knowledge base,
-  open natural-language style/theme compiler, anti-duplicate asset registry, and interactive
-  holographic foil / fan-hand / no-repeat deck-draw studio. Use whenever the user wants to
-  design, explore, generate, preview, or export I-Ching 64-hexagram cards in any theme
-  (characters, mythical creatures, artifacts, dreamcore, oil painting, abstract symbols, etc.)
-  and any visual style using whatever image-generation tool is available in their environment.
+  Decoupled 64-Hexagram (I-Ching) card creation workflow with mandatory prompt-research
+  protocol, two-tier I-Ching knowledge base, open natural-language style/theme compiler,
+  style-driven dynamic SVG frames, unified style-matched card backs, anti-duplicate lock
+  tracking, and a clean-slate holographic / fan-hand / no-repeat deck-draw studio. Use
+  whenever the user wants to design, explore, generate, preview, or export I-Ching
+  64-hexagram cards in any theme and any visual style using any image-generation engine.
 ---
 
-# I-Ching Card Forge（六十四卦开放式制卡工作流）
+# I-Ching Card Forge（六十四卦开放式制卡工作流 · V2）
 
-A portable, engine-agnostic workflow for exploring and mass-producing **64-Hexagram (《易经》六十四卦) collectible cards** across **unlimited themes and visual styles**, backed by a mathematically verified 64-hexagram knowledge base (`0` line-order errors across all 384 moving-line transitions) and an interactive holographic showcase engine.
-
-## Core Design Principles
-
-1. **Decouple Lore × Theme × Style**: Never lock 64-hexagram cards to one subject (e.g., anime girls) or one art style. Every card is compiled from:
-   - **Knowledge Base** (`knowledge/iching_64.json`): accurate 6-line binary, upper/lower trigrams, Five Elements relations, opposite/inverted/nuclear hexagrams, and 6-theme motif anchors.
-   - **Theme Lens** (`styles/themes_registry.json` or any natural-language subject).
-   - **Style Recipe** (`styles/styles_registry.json` or any natural-language aesthetic compiled on the fly via [references/open_style_compiler.md](./references/open_style_compiler.md)).
-2. **Engine-Agnostic Generation**: Use whatever image tool the current user/agent has quota for (e.g., `dreamina-canvas`, built-in image generator, ComfyUI, Midjourney, Flux). If no image tool is connected, export a clean `prompt-pack` for external generation and register the resulting PNGs afterward.
-3. **Strict Anti-Duplicate Discipline**:
-   - **Production side**: Never regenerate cards marked `locked: true` in the project's deck manifest unless the user explicitly approves overwriting.
-   - **Preview side**: Always provide a **no-repeat (draw-without-replacement)** deck-draw mode alongside gallery and fan-hand views.
-4. **Never Let Image Models Draw Text or 6-Yao Lines**: Always prompt for clean borderless 3:4 full-bleed artwork (no text, no numbers, no hardcoded frames, no 6-line bars). Overlay accurate hexagram titles, upper/lower trigram gems, and live changing-line bars via the SVG frame renderer.
+A portable, style-agnostic, engine-agnostic workflow for exploring and mass-producing **64-Hexagram (《易经》六十四卦) collectible cards**. Neither the subject theme nor the visual style, card frame, or card back is hardcoded — every deck grows organically from the user's own creative direction.
 
 ---
 
-## Standard 6-Step Workflow
+## Mandatory Prompt Generation Protocol（提示词生成强规范）
 
-### Step 1 — Query the Two-Tier 64-Hexagram Knowledge Base
-Fetch accurate I-Ching data before writing any prompt (`brief` for fast ideation, `deep` for lore/element mechanics/384 moving-line transitions):
+**CRITICAL**: Prompts sent to an image engine (Dreamina / built-in image model / Flux / Midjourney / ComfyUI) are authored by the Agent — **NEVER improvised from memory**. Before writing or submitting ANY image prompt, the Agent **MUST** execute the following 5 mandatory checks in order:
+
+1. **Mandatory Lookup 1 — 64-Hexagram Knowledge Base（必查易理知识库）**:
+   - Run `node scripts/forge.js query <hexId|name> --mode all`.
+   - Extract and ground the prompt in verified facts: exact upper/lower trigrams (`上X下Y`), bottom-to-top 6-line code, Five Elements interaction (`elementRelation`), classical quote, and cross-theme motif anchors (`brief.motifs`).
+   - **Never guess** trigram pairings, hexagram order, or moving-line transitions from memory.
+
+2. **Mandatory Lookup 2 — Style & Theme Alignment + External Research（必查风格定义 / 必要时先检索资料）**:
+   - If the user names a free-form aesthetic, niche art movement, or cultural reference (e.g., "千禧年梦核泳池", "威尼斯画派油画", "包豪斯海报", "宋代点茶工笔"), **first check `node scripts/forge.js search-style <keyword>`**; if not yet registered or if the Agent needs authentic material/visual vocabulary, **research authentic artistic traits** (medium, brushwork, color restraint, composition tropes) before compiling.
+   - Compile the aesthetic into the **5-Dimension Style Formula** documented in [references/open_style_compiler.md](./references/open_style_compiler.md):
+     `(1) Medium 媒介材质` · `(2) Palette 色彩与留白` · `(3) Composition 构图镜头` · `(4) Linework 线条与光影` · `(5) Dynamic Frame & Unified Back 参数`.
+
+3. **Mandatory Lookup 3 — Anti-Duplicate Lock Check（必查防重绘台账）**:
+   - Run `node scripts/forge.js compose ... --manifest <deck.json>` (or inspect `<deck.json>`).
+   - If a card with the same `(hexId, themeId, styleId)` is marked `"locked": true`, **STOP** and do NOT regenerate unless the user explicitly asks to replace it.
+
+4. **Mandatory Guardrails — Decoupled Full-Bleed Art Contract（必带画面解耦铁律）**:
+   - Every card-front prompt **MUST** explicitly forbid: in-image text, calligraphy, numbers, hardcoded card borders, 6-Yao lines, and watermarks (`3:4 竖版满出血构图、无文字、无数字、无死边框、无六爻线、无水印`).
+   - Why: accurate hexagram names, upper/lower trigram badges, and live 6-Yao moving-line bars are rendered dynamically by the parametric SVG frame layer.
+   - When generating parallel style suites for the same hexagram, always use fresh `t2i` (never cross-style `i2i` filter swaps). For human characters, default to tasteful, modest couture unless the user specifies otherwise.
+
+5. **Mandatory Companion Spec — Dynamic Frame & Unified Card Back（必配同风格动态边框 + 统一牌背）**:
+   - **Dynamic Frame (`frameSpec`)**: Derive a bespoke `frameSpec` JSON (`shape`, `borderStyle`, `primaryColor`, `secondaryColor`, `plateTone`, `cornerMotif`, `fontStyle`, `topEmblem`) tailored specifically to this card's **visual style AND hexagram content** — do NOT force every deck into one fixed frame template.
+   - **Unified Card Back (`compose-back`)**: Every deck/style suite MUST have a **unified style-matched card back** sharing the exact medium, palette, and texture DNA of the front cards. Run `node scripts/forge.js compose-back ...` to generate a matching card-back prompt (and register it in `deck.cardBacks` so the user can freely select or swap backs in the studio).
+
+---
+
+## Standard 6-Step Execution Runbook
+
+### Step 1 — Initialize a Clean Project Deck
+Start every new project with a **clean empty deck** (`cards: []`, no pre-baked styles):
+
+```bash
+node scripts/forge.js init-deck --out my_deck.json --title "我的 64 卦实验卡组"
+```
+
+### Step 2 — Query Hexagram + Compile Style & Prompt
+Run the mandatory lookup & compiler (supports registered IDs OR pure natural-language `--custom-theme` / `--custom-style`):
 
 ```bash
 node scripts/forge.js query 63 --mode all
-node scripts/forge.js query 水火既济 --mode brief
-```
-
-### Step 2 — Search, Remix, or Invent Style & Theme via Natural Language
-Search starter seeds or let the user describe **any** new style in plain language:
-
-```bash
-node scripts/forge.js search-style 梦核
-node scripts/forge.js search-style 油画
-```
-
-- **Ad-hoc exploration (zero lock-in)**: Compile a prompt immediately using `--custom-style` and/or `--custom-theme`.
-- **Save a winning style**: Once the user likes a blind-test sample, register it permanently into their local registry so all 64 hexagrams stay consistent:
-
-```bash
-node scripts/forge.js add-style \
-  --id "my-new-style" \
-  --name "自定义风格名" \
-  --medium "基底材质与媒介" \
-  --palette "色彩结构与留白" \
-  --composition "构图与主体占比" \
-  --linework "线条与光影肌理" \
-  --frame blackgold --foil gold --back bronze-tortoise
-```
-
-Read [references/open_style_compiler.md](./references/open_style_compiler.md) when translating vague natural-language mood requests into crisp 5-dimension style specs.
-
-### Step 3 — Compose Prompt & Check Anti-Duplicate Lock
-Always pass `--manifest` when working on an existing deck so the CLI warns if `(hexId, themeId, styleId)` is already `locked: true`:
-
-```bash
 node scripts/forge.js compose \
   --hex 63 \
-  --theme dreamcore \
-  --style dreamcore-liminal \
+  --custom-theme "空旷千禧年室内泳池与夕照玻璃温室交界" \
+  --custom-style "35mm复古胶片梦核柔光，池水青与暖橘红双色克制光晕" \
   --depth deep \
-  --manifest examples/starter_deck.json
+  --manifest my_deck.json
 ```
 
-Or freely override with natural language without registering first:
+The CLI returns both a structured prompt **and** a style-aware starter `frameSpec` + `backSpec`. Refine the natural-language prompt for the target image engine while obeying the 5 Mandatory Rules above.
+
+### Step 3 — Blind-Test 1 Front Card + 1 Unified Style-Matched Card Back
+1. Generate 1 benchmark front card using whatever image tool is available in the user's environment (e.g., `dreamina-canvas`, built-in image tool, ComfyUI, Flux, Midjourney). If no tool is connected, export `prompt-pack` for external generation.
+2. Generate the matching unified card back prompt via:
+   ```bash
+   node scripts/forge.js compose-back \
+     --custom-style "35mm复古胶片梦核柔光，池水青与暖橘红双色克制光晕" \
+     --motif "无尽对称泳池拱门与悬浮微光星环"
+   ```
+3. Visually inspect every generated image. Once the user approves the style, optionally save it to `styles/styles_registry.json` via `forge.js add-style` and test 3 diverse hexagrams to verify cross-subject consistency before scaling to 64 cards.
+
+### Step 4 — Register Cards & Unified Backs (With Lock Protection)
+Register the approved card back and front cards into `my_deck.json` (attach custom `--frame-spec` JSON if tailored per style/content, and `--lock` once approved):
 
 ```bash
-node scripts/forge.js compose \
-  --hex 64 \
-  --custom-theme "复古水族馆里的透明发光红狐" \
-  --custom-style "王家卫胶片青橙霓虹抽帧质感，高颗粒暗调光影"
-```
+node scripts/forge.js register-back \
+  --manifest my_deck.json \
+  --id "dreamcore-pool-back" \
+  --name "梦核泳池星拱牌背" \
+  --image "./assets/back_dreamcore.png" \
+  --primary "#8FD8FF" --secondary "#E5554F" --tone dark --set-default
 
-### Step 4 — Blind-Test 1 Card → Cross-Subject Verify → Generate & Inspect
-1. **New style**: Generate 1 benchmark card first (or 3–4 competing styles on the same hexagram for blind selection).
-2. **Cross-subject unity check**: Before mass-producing 64 cards, test 3 more hexagrams with **completely different subjects** to verify the style holds together without repeating silhouettes.
-3. **Independent composition rule**: When producing parallel style suites of the same hexagram, generate each style via fresh `t2i` rather than cross-style `i2i` reference (reserve `i2i` strictly for targeted polish on an existing card).
-4. Visually inspect every generated image before registering it.
-
-### Step 5 — Register Cards & Build the Interactive Holographic Showcase
-Register approved images into the deck manifest (add `--lock` once approved so future runs never regenerate them):
-
-```bash
 node scripts/forge.js register-card \
   --manifest my_deck.json \
-  --hex 63 --theme dreamcore --style dreamcore-liminal \
-  --image ./assets/hex63_dreamcore.png \
-  --frame astral --foil rainbow --back astral-armillary --lock
+  --hex 63 --theme "dreamcore" --style "dreamcore-pool" \
+  --image "./assets/hex63_dreamcore.png" \
+  --back "dreamcore-pool-back" --foil rainbow --lock
 ```
 
-Build the zero-dependency offline interactive studio (includes **5-tier holographic/3D parallax foil**, **arched fan hand**, **strict no-repeat 3-card draw**, **64-hexagram live 6-Yao moving-line simulator**, and **lock coverage matrix**):
+### Step 5 — Build the Clean-Slate Interactive Studio
+Build a zero-dependency standalone HTML workbench featuring:
+- **Clean-slate opening** (zero pre-baked styles unless present in your manifest; also supports importing any `deck.json` or local images directly in the browser!)
+- **Dynamic `frameSpec` renderer** + **live frame & unified-back customizer panel** so users have high creative freedom
+- **Strict No-Repeat Deck Draw（防重复无放回三连抽/单抽）** with remaining count, drawn history, and reshuffle
+- **5-tier Holographic Foil / 3D Parallax**, **Arched Fan Hand**, **64-Hexagram 384 Moving-Line Simulator**, and **64-Hexagram Lock Matrix**
 
 ```bash
 node scripts/build_showcase.js --manifest my_deck.json --out dist/showcase.html
 ```
 
-### Step 6 — Verify & Export for External Games or Other AI Agents
-Always validate mathematical integrity, manifest references, and HTML JS syntax:
-
+### Step 6 — Verify & Export Downstream Packages
 ```bash
 node scripts/verify_deck.js my_deck.json dist/showcase.html
-```
-
-Export standardized downstream bundles for external game engines (Unity/Cocos/Web/Mini-Program) or other AI agents:
-
-```bash
-# Layered game data + enriched 64-hexagram math JSON & CSV
 node scripts/forge.js export --manifest my_deck.json --target game-layered --out dist/export_game
-
-# Batch prompt queue for external generation engines (Midjourney / ComfyUI / Web)
 node scripts/forge.js export --manifest my_deck.json --target prompt-pack --out dist/export_prompts
 ```

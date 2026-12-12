@@ -1,77 +1,41 @@
-# I-Ching Card Forge（易象铸卡引擎）
+# I-Ching Card Forge（易象铸卡引擎 · V2）
 
-> **一个面向人类创作者与 AI 智能体的开源、零依赖、风格不绑死的「六十四卦卡牌生产系统 & Agent Skill」。**
+> **一个开源、零依赖、风格零预设、面向人类与 AI 智能体的「六十四卦开放式卡牌生产系统 & Agent Skill」。**
 
-## 为什么做这个工具？（核心价值）
+## V2 核心架构与亮点
 
-大多数 AI 智能体在被要求“做一套六十四卦卡牌”时，最容易踩 3 个坑：
-1. **易理与数学出错**：画错六爻上下顺序、算错错卦/综卦/互卦与动爻变卦；
-2. **风格绑死或漂移**：不是被固定题材（例如纯二次元）锁死，就是画到第 10 张画风与构图彻底跑偏；
-3. **缺少实体级交互与标准出口**：只留下一堆散图，缺少全息闪卡、破框异化、扇形手牌、防重复抽牌台，也难以直接交给外部游戏引擎或其他智能体调用。
-
-**I-Ching Card Forge** 将整套流程彻底解耦为 4 个独立模块：
-
-| 模块 | 文件 | 作用 |
-|---|---|---|
-| **双层 64 卦知识库** | `knowledge/iching_64.json` | 兼顾「表层 6 大跨题材快速取材卡（含梦核/瑞兽/器物/抽象等）」与「深层京房八宫/五行生克/错综互卦/384 条 0 误差动爻变卦」 |
-| **开放式题材 × 风格库** | `styles/themes_registry.json`<br>`styles/styles_registry.json` | 风格绝不绑死！支持关键词检索、自然语言即时编译新风格并热插拔沉淀，内置 9 套示范种子风格 + 5 款牌背 |
-| **AI-to-AI 标准 CLI** | `scripts/forge.js` | 查卦、搜风格、注册新风格、拼装防重绘提示词、登记锁定卡牌、导出游戏分层包（JSON/CSV）与 Prompt 队列 |
-| **开源级交互演武台** | `scripts/build_showcase.js` | 吸收 GitHub 开源思路（`pokemon-cards-css` 全息光栅闪膜、`cardsJS` 扇形手牌、`cardmaker` 数据驱动 SVG），自带 **5 档全息闪卡/3D 破框异化 + 扇形手牌 + 防重复无放回模拟三连抽 + 64 卦通用动爻实时演算** |
+1. **提示词生成强规范（见 `SKILL.md`）**：智能体绝不能拍脑袋瞎编提示词——生图前**强制**完成 5 步检查：① 查 64 卦知识库核实上下卦/六爻/五行生克；② 检索或按 5 维风格公式编译用户自然语言风格；③ 检查防重绘台账 `locked: true`；④ 强制 3:4 满出血无文字无死框铁律；⑤ 同步生成配套动态边框参数与同风格统一牌背提示词。
+2. **干净空白防重复抽卡工作台（Clean Slate）**：打开 `index.html` / `dist/showcase.html` 默认 **0 预设固定风格、0 预塞卡牌**；支持直接在网页内导入 `deck.json`、上传本地卡图/牌背图、或由智能体批量写入，并保留**严格无放回防重复抽牌（三连抽/单抽/剩余计数/重新洗牌）**、5 档全息闪膜/3D 破框与扇形手牌。
+3. **随风格与卦象内容动态生成的参数化边框（`frameSpec`）**：不再把卡框写死成固定几种国风模板，边框造型（圆角/切角/方正/拱门/极细双线）、角饰、铭牌明暗与配色均随风格与卦象色相动态生成，也可在工作台内实时自由微调。
+4. **同风格统一牌背（`compose-back` + 自由切换/上传）**：提供专门的 `compose-back` 命令按正面相同风格 DNA 生成对称牌背提示词，工作台内支持在整副牌间一键切换统一牌背或上传自定义牌背图。
+5. **双层 64 卦易理知识库（`knowledge/iching_64.json`）**：兼顾「表层 6 大跨题材取材锚点（含梦核/瑞兽/器物/抽象等）」与「深层京房八宫、五行生克、错/综/互卦与 **384 条数学校验 0 误差动爻变卦**」。
 
 ---
 
-## 快速体验（零安装，仅需 Node.js 18+）
+## 快速命令（仅需 Node.js 18+）
 
 ```bash
-# 1. 查询任意一卦的双层知识库（支持卦号 1~64 或卦名）
+# 1. 初始化一套干净空白的卡组
+node scripts/forge.js init-deck --out my_deck.json --title "我的 64 卦实验卡组"
+
+# 2. 必查知识库：读取任意一卦的表层意象与深层考据
 node scripts/forge.js query 63 --mode all
 
-# 2. 按关键词检索起步风格与题材（留空列出全部）
-node scripts/forge.js search-style 梦核
-
-# 3. 用任意自然语言即时合成全新风格提示词（无需预先注册）
+# 3. 用任意自然语言合成正面提示词 + 自动推导动态边框 frameSpec
 node scripts/forge.js compose \
-  --hex 64 \
-  --custom-theme "空旷千禧年室内恒温泳池边半悬空发光红狐" \
-  --custom-style "35mm 复古胶片梦核柔光，低饱和池水蓝与暖红光晕"
+  --hex 63 \
+  --custom-theme "千禧年室内恒温泳池与夕照温室交界" \
+  --custom-style "35mm 复古胶片梦核柔光，池水青与暖橘红双色克制光晕" \
+  --depth deep --manifest my_deck.json
 
-# 4. 生成离线交互演武台（含 5 档全息闪卡 + 扇形手牌 + 防重复三连抽）
-node scripts/build_showcase.js --manifest examples/starter_deck.json --out dist/showcase.html
+# 4. 生成与正面完全统一风格的专属牌背提示词
+node scripts/forge.js compose-back \
+  --custom-style "35mm 复古胶片梦核柔光，池水青与暖橘红双色克制光晕" \
+  --motif "对称泳池拱门与微光星轨"
 
-# 5. 运行全量数学与质量校验
-node scripts/verify_deck.js examples/starter_deck.json dist/showcase.html
+# 5. 生成干净的交互演武台（含动态边框工坊、统一牌背、防重复三连抽、全息闪卡、扇形手牌）
+node scripts/build_showcase.js --manifest examples/empty_deck.json --out dist/showcase.html
 
-# 6. 导出给外部游戏引擎或其他 AI 智能体调用的标准分层包
-node scripts/forge.js export --manifest examples/starter_deck.json --target game-layered --out dist/export_game
-```
-
-生成后直接双击 `dist/showcase.html` 即可在浏览器离线体验全部交互！
-
----
-
-## 作为 Agent Skill 跨智能体复用
-
-把整个 `iching-card-forge/` 目录发给任意同学或放入任意支持 `SKILL.md` 的智能体（Antigravity / Claude Code / Cursor / Codex 等），智能体即可读取 `SKILL.md` 并调用本机已有的任意生图引擎（即梦、内置模型、ComfyUI、Midjourney、Flux 等）按统一规范批量产卡，绝不绑定特定账号。
-
-## 目录结构
-
-```text
-iching-card-forge/
-├── SKILL.md                           # 标准 Agent Skill 主入口
-├── README.md                          # 项目说明（面向人类 & AI 检索）
-├── references/
-│   └── open_style_compiler.md         # 5 维开放式自然语言风格编译器与避坑铁律
-├── schemas/
-│   └── deck.schema.json               # AI-to-AI 标准化卡组 JSON Schema
-├── knowledge/
-│   └── iching_64.json                 # 64 卦双层易理知识库（384 条精准变卦）
-├── styles/
-│   ├── themes_registry.json           # 开放题材透镜库（可扩展）
-│   └── styles_registry.json           # 开放美学风格与牌背库（可扩展）
-├── scripts/
-│   ├── forge.js                       # 核心 CLI 引擎
-│   ├── build_showcase.js              # 全息闪卡 / 扇形手牌 / 防重复三连抽演武台生成器
-│   └── verify_deck.js                 # 数学与资产完整性校验器
-└── examples/
-    └── starter_deck.json              # 纯净零依赖多题材自由实验卡组
+# 6. 运行全量数学与完整性校验
+node scripts/verify_deck.js examples/empty_deck.json dist/showcase.html
 ```

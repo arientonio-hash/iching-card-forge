@@ -1,17 +1,12 @@
 #!/usr/bin/env node
 /**
- * Automated quality & mathematical verifier for I-Ching Card Forge.
- * Checks:
- *   1. All 64 hexagrams & 384 moving-line transitions in knowledge/iching_64.json
- *   2. Styles & Themes registries integrity
- *   3. Deck manifest validation & relative image existence (if non-empty)
- *   4. Generated showcase HTML embedded JS syntax validation
+ * Automated quality & mathematical verifier for I-Ching Card Forge (V2).
  */
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const manifestArg = process.argv[2] || path.join(ROOT, 'examples', 'starter_deck.json');
+const manifestArg = process.argv[2] || path.join(ROOT, 'examples', 'empty_deck.json');
 const showcaseArg = process.argv[3] || path.join(ROOT, 'dist', 'showcase.html');
 
 // 1. Verify 64-hexagram mathematical integrity
@@ -32,7 +27,7 @@ console.log(`[OK] Knowledge Base: 64 unique hexagrams, ${transitionCount} verifi
 // 2. Verify registries
 const stylesReg = JSON.parse(fs.readFileSync(path.join(ROOT, 'styles', 'styles_registry.json'), 'utf8'));
 const themesReg = JSON.parse(fs.readFileSync(path.join(ROOT, 'styles', 'themes_registry.json'), 'utf8'));
-console.log(`[OK] Open Registries: ${stylesReg.styles.length} starter styles, ${themesReg.themes.length} starter themes, ${stylesReg.cardBacks.length} card backs.`);
+console.log(`[OK] Reference Seeds: ${stylesReg.styles.length} optional styles, ${themesReg.themes.length} optional themes.`);
 
 // 3. Verify manifest
 const mfPath = path.resolve(manifestArg);
@@ -45,13 +40,19 @@ let missingImgs = [];
   uids.add(c.uid);
   if (c.hexId < 1 || c.hexId > 64) throw new Error(`Invalid hexId on ${c.uid}: ${c.hexId}`);
   if (c.locked) lockedCount++;
-  if (c.image && !/^https?:\/\//i.test(c.image)) {
+  if (c.image && !/^https?:\/\//i.test(c.image) && !/^data:/i.test(c.image)) {
     const abs = path.resolve(path.dirname(mfPath), c.image);
     if (!fs.existsSync(abs)) missingImgs.push(`${c.uid} -> ${c.image}`);
   }
 });
-if (missingImgs.length) throw new Error('Missing card images:\n  ' + missingImgs.join('\n  '));
-console.log(`[OK] Manifest (${path.basename(mfPath)}): ${mf.cards.length} cards (${lockedCount} locked), 0 broken image refs.`);
+(mf.cardBacks || []).forEach(b => {
+  if (b.image && !/^https?:\/\//i.test(b.image) && !/^data:/i.test(b.image)) {
+    const abs = path.resolve(path.dirname(mfPath), b.image);
+    if (!fs.existsSync(abs)) missingImgs.push(`back:${b.id} -> ${b.image}`);
+  }
+});
+if (missingImgs.length) throw new Error('Missing asset images:\n  ' + missingImgs.join('\n  '));
+console.log(`[OK] Manifest (${path.basename(mfPath)}): ${(mf.cards || []).length} cards (${lockedCount} locked), ${(mf.cardBacks || []).length} unified backs, 0 broken refs.`);
 
 // 4. Verify generated showcase HTML if present
 const scPath = path.resolve(showcaseArg);
@@ -60,7 +61,7 @@ if (fs.existsSync(scPath)) {
   const m = html.match(/<script>([\s\S]*?)<\/script>/);
   if (!m) throw new Error('No <script> tag in showcase HTML');
   new Function(m[1]);
-  console.log(`[OK] Showcase HTML (${path.basename(scPath)}): embedded JS syntax valid (${(html.length / 1024).toFixed(1)} KB).`);
+  console.log(`[OK] Clean Studio HTML (${path.basename(scPath)}): embedded JS syntax valid (${(html.length / 1024).toFixed(1)} KB).`);
 } else {
-  console.log(`[INFO] Showcase HTML not built yet at ${scPath} (run scripts/build_showcase.js first).`);
+  console.log(`[INFO] Studio HTML not built yet at ${scPath}.`);
 }

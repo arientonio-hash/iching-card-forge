@@ -1,23 +1,55 @@
-# Open Style Compiler & Production Guardrails
+# Open Style Compiler, Dynamic Frame & Unified Back Protocol
 
-Use this guide whenever a user asks for a brand-new card aesthetic in plain conversational language (e.g., "做一套梦核泳池风", "想要伦勃朗暗调油画", "青花瓷混搭赛博朋克").
+Use this reference whenever translating a user's conversational idea into a production-ready card style, dynamic frame, and unified card back.
 
-## 1. The 5-Dimension Style Compilation Formula
+## 1. Mandatory 5-Dimension Style Compilation
 
-Translate any free-form user prompt into these 5 crisp slots before generating:
+Before generating any image prompt, translate vague requests into all 5 dimensions:
 
-| Dimension | What to Lock Down | Bad (Vague) | Good (Production-Ready) |
+| Dimension | What to Specify | Example (Dreamcore Pool) | Example (Black-Gold Engraving) |
 |---|---|---|---|
-| **1. Medium（基底媒介）** | Physical surface & rendering medium | "好看的画" | "哑光深邃玄黑特种纸 + 极细金属鎏金铜版蚀刻线雕" |
-| **2. Palette（色彩与留白）** | Background tone, negative space ratio, accent limit | "五颜六色" | "60% 温润月白瓷釉留白 + 苏麻离青主色 + 仅 1 处釉里红点彩" |
-| **3. Composition（构图镜头）** | Subject scale, symmetry/flow, top/bottom breathing room | "人物站着" | "动态 S 形构图，顶部留出星轨呼吸空间，底部暗部便于叠加卡名" |
-| **4. Linework（线条与肌理）** | Edge style, brush texture, lighting mood | "高清精致" | "书法笔锋细劲炭墨白描，拒绝光滑塑料 3D 光晕" |
-| **5. Finish（卡框与闪膜）** | Matching `frame` + `foil` + `back` in showcase | (Omitted) | `frame: blackgold`, `foil: gold`, `back: bronze-tortoise` |
+| **1. Medium（基底媒介）** | Physical surface & rendering craft | 90s 35mm film photography + soft bloom grain | Matte obsidian cardstock + metallic copperplate etching |
+| **2. Palette（色彩与留白）** | Base tone, negative space, max accents | Pool turquoise + pastel dusk pink + glowing amber focal | Deep matte black + metallic gold + max 2 trigram jewel pops |
+| **3. Composition（构图镜头）** | Framing, breathing room, visual focal | Wide symmetrical liminal pool corridor, airy top space | Centered iconic subject, generous black margin, top thin gold arc |
+| **4. Linework（线条肌理）** | Edge & lighting language | Soft halation & natural film grain, zero hard ink lines | Ultra-fine engraved gold hairlines, zero glossy 3D plastic glow |
+| **5. Dynamic Frame & Back** | `frameSpec` + `backSpec` DNA | Frosted arch frame + matching liminal pool-arch card back | Double-fine black-gold hairline frame + matte black gilded back |
 
-## 2. Battle-Tested Quality Guardrails
+## 2. Dynamic `frameSpec` Schema (Style- & Content-Driven)
 
-1. **Zero In-Image Text / Borders / Hexagram Bars**: AI image models frequently miscount 6-Yao yin/yang lines or garble Chinese calligraphy. Keep generated images pure 3:4 full-bleed art; let the SVG layer draw 100% accurate hexagram bars and moving-line highlights.
-2. **SVG Horizontal Hexagram Line Pitfall**: Never use `<line y1="Y" y2="Y" stroke="url(#grad)">` in SVG — zero-height bounding boxes make `objectBoundingBox` gradients vanish! Always render yin/yang lines as `<rect height="3.0" rx="1.5" fill="#HEX">` with solid fills and unique per-SVG gradient IDs.
-3. **No Cross-Style `i2i` References**: When building parallel style suites of the same hexagram, always use fresh `t2i` so each style gets its own native composition rather than looking like a filter swap.
-4. **Modest & Tasteful Character Design**: When the chosen theme involves human/anime characters, default to dignified, layered couture (high/crossed collars, flowing robes/sleeves, expressive posture and props) unless the user explicitly specifies otherwise.
-5. **Cross-Subject Anti-Repetition Rule (for 64-Card Decks)**: For non-character suites, distribute the 64 hexagrams across diverse categories (creatures, ritual artifacts, celestial phenomena, flora/architecture) so the deck never turns into "64 identical animals."
+Instead of picking from a fixed list of hardcoded frames, derive a `frameSpec` object that matches both the **art style** and the **hexagram's upper/lower trigram content**:
+
+```json
+{
+  "shape": "rounded | chamfered | sharp | arch | double-fine",
+  "borderStyle": "hairline | double | dashed | bold-double",
+  "primaryColor": "#E8C66D",
+  "secondaryColor": "#1E4FA8",
+  "plateTone": "dark | light | frosted",
+  "plateBg": "rgba(6,8,14,0.90)",
+  "titleColor": "#FFF2CA",
+  "subtitleColor": "#B9A77C",
+  "lineColor": "#FFE08A",
+  "movingLineColor": "#FF4F86",
+  "cornerMotif": "gem | seal | star | bracket | dot | none",
+  "topEmblem": "star | ring | crescent | none",
+  "fontStyle": "serif | sans | mono"
+}
+```
+
+### Recommended Derivation Rules
+- **Light-background styles** (porcelain, rice paper, watercolor, minimal poster): set `plateTone: "light"`, dark ink `titleColor`, crisp `hairline` or `double` border, and `seal` or `dot` corners.
+- **Dark-background styles** (black-gold, lacquer, oil painting, gothic, sci-fi): set `plateTone: "dark"`, metallic/warm `primaryColor`, luminous `lineColor`.
+- **Dreamcore / glass / ethereal styles**: set `shape: "arch"` or `"rounded"`, `plateTone: "frosted"`, soft pastel/cyan `primaryColor`, `topEmblem: "crescent"` or `"star"`.
+- **Modern graphic / Bauhaus / cyber styles**: set `shape: "sharp"` or `"chamfered"`, `cornerMotif: "bracket"`, `fontStyle: "mono"` or `"sans"`.
+
+## 3. Unified Card Back Contract（牌背同风格统一铁律）
+
+A collectible card deck feels cohesive only when all cards share a **unified card back** (or user-selected deck-wide back) that inherits the **same medium, palette, and texture** as the card fronts:
+- Always generate card-back prompts via `forge.js compose-back` using the **same style recipe** as the front cards.
+- Strictly keep card backs **100% symmetrical, vertical 3:4, centered emblem, zero text, zero numbers, zero readable characters**.
+- Store backs in `deck.cardBacks[]` and set `deck.defaultBack` so the user can freely switch the active deck-wide card back inside the showcase studio.
+
+## 4. Technical Guardrails
+1. **Zero In-Image Text / Borders / Hexagram Bars**: AI image engines miscount 6-Yao lines and garble text. Keep raw art full-bleed; let SVG render titles, trigram colors, and accurate 6-Yao lines.
+2. **SVG Horizontal Bar Pitfall**: Always render yin/yang lines with `<rect height="3.0" rx="1.5" fill="#HEX">` — never `<line y1===y2 stroke="url(#grad)">`, which vanishes in SVG `objectBoundingBox` coordinates.
+3. **Independent `t2i` Across Styles**: Never use `i2i` across different art styles for the same hexagram; keep `i2i` solely for targeted polish within one card.
