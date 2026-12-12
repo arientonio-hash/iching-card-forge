@@ -930,17 +930,16 @@ function createCardElement(card) {
 function openInspector(hexId) {
   const h = HEX_BY_ID[hexId];
   if (!h) return;
-  document.getElementById('inspTitle').textContent = \`No.\${h.code} \${h.name} \${h.symbol}（上\${h.upper}下\${h.lower} · \${h.deep.palace}）—— 双层易理知识库\`;
-  const m = h.brief.motifs;
+  document.getElementById('inspTitle').textContent = \`No.\${h.code} \${h.name} \${h.symbol}（上\${h.upper}下\${h.lower} · \${h.deep.palace}）—— 纯净双层易理知识库\`;
+  const dim = h.brief.imageryDimensions || {};
   document.getElementById('inspBody').innerHTML = \`
     <div class="insp-box">
-      <h4>表层 · 跨题材取材锚点（Brief）</h4>
-      <div><strong>卦魂：</strong>\${h.brief.essence}</div>
-      <div><strong>人物：</strong>\${m.character}</div>
-      <div><strong>瑞兽：</strong>\${m.creature}</div>
-      <div><strong>器物：</strong>\${m.artifact}</div>
-      <div><strong>梦核：</strong>\${m.dreamcore}</div>
-      <div><strong>抽象：</strong>\${m.abstract}</div>
+      <h4>表层 · 纯粹易理与开放意象池（不绑定固定动作/配饰）</h4>
+      <div><strong>核心卦意：</strong>\${h.brief.essence}</div>
+      <div><strong>意象关键词：</strong>\${(h.brief.keywords || []).join(' · ')}</div>
+      <div><strong>自然天象：</strong>\${dim.naturalPhenomenon || ''}</div>
+      <div><strong>开放符号池：</strong>\${(dim.symbolPool || []).join('、')}</div>
+      <div><strong>空间情绪灵感：</strong>\${dim.spatialAtmosphere || ''}</div>
     </div>
     <div class="insp-box">
       <h4>深层 · 易理考据与数学推导（Deep）</h4>

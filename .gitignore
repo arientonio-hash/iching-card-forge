@@ -3,3 +3,6 @@ node_modules/
 Thumbs.db
 *.log
 dist/export_*/
+docs/CHAT_RECORD_*.md
+docs/SKILL_CREATION_PROCESS.md
+

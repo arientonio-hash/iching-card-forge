@@ -551,22 +551,27 @@ function cmdCompose(args) {
     }
   }
 
-  const motifKey = themeObj ? themeObj.motifKey : 'nature';
-  const motifAnchor = h.brief.motifs[motifKey] || h.brief.essence;
   const depth = args.depth || 'deep';
-
   const styleSummary = styleObj
     ? `${styleObj.name}｜基底媒介：${styleObj.medium}；色彩留白：${styleObj.palette}；构图镜头：${styleObj.composition}；线条肌理：${styleObj.linework}`
     : customStyle;
 
+  const keywordsText = (h.brief.keywords || []).join(' / ');
+  const symbolPoolText = (h.brief.imageryDimensions && h.brief.imageryDimensions.symbolPool || []).join('、');
+  const natureText = h.brief.imageryDimensions ? h.brief.imageryDimensions.naturalPhenomenon : '';
+  const dreamHint = (themeObj && themeObj.id === 'dreamcore') || /梦核|阈限|dreamcore|liminal/i.test(customTheme + ' ' + customStyle)
+    ? `；空间氛围参考：${h.brief.imageryDimensions.spatialAtmosphere}`
+    : '';
+
   const styleBlock = `【美学风格与媒介】${styleSummary}。`;
   const themeBlock = themeObj
-    ? `【表现题材：${themeObj.name}】${themeObj.subjectRule}。本卦核心取材意象：${motifAnchor}。`
-    : `【自定义表现题材】以「${customTheme}」为视觉主体演绎本卦；结合本卦卦魂：${h.brief.essence}。`;
+    ? `【表现题材：${themeObj.name}】${themeObj.subjectRule}。本卦核心哲理：${h.brief.essence}；意象关键词：${keywordsText}；可用自然/符号灵感池（按新风格自由转译，非固定配饰）：${symbolPoolText}${dreamHint}。`
+    : `【自定义表现题材】以「${customTheme}」为视觉主体演绎本卦；本卦哲理：${h.brief.essence}；意象关键词：${keywordsText}；自然现象：${natureText}${dreamHint}。`;
   const deepBlock = depth === 'deep'
-    ? `【易理考据暗线】属${h.deep.palace}（${h.deep.elementRelation}），呼应经典「${h.deep.classicalQuote}」，可融入象征物「${h.deep.signatureProp}」。`
+    ? `【易理考据暗线】属${h.deep.palace}（${h.deep.elementRelation}），原典参考「${h.deep.classicalQuote}」。`
     : '';
-  const colorHint = `【上下卦色相呼应】上卦「${h.upper}」（${h.brief.palette.upper}）与下卦「${h.lower}」（${h.brief.palette.lower}）的视觉平衡。`;
+  const nativeReinterpretRule = '【跨风格原生重塑铁律】严禁沿用任何固定头饰（如冠冕）、固定服饰或固定动作模板！人物姿态、身份、服饰/载体、手持物与镜头视角必须完全从「本套风格自身的时代与媒介语境」原生发明，确保同一卦在不同风格下绝不撞动作、绝不撞配饰。';
+  const colorHint = `【上下卦色相参考】上卦「${h.upper}」（${h.brief.palette.upper}）与下卦「${h.lower}」（${h.brief.palette.lower}）的视觉平衡（可按本套风格的专属色盘自由转译）。`;
   const guardRails = '【出图铁律】3:4 竖版满出血独立单卡插画，绝不画文字、绝不画数字、绝不画死边框与六爻线（边框、卦名与精准六爻由动态 SVG 渲染层叠加），无水印。';
 
   const prompt = [
@@ -574,6 +579,7 @@ function cmdCompose(args) {
     styleBlock,
     themeBlock,
     deepBlock,
+    nativeReinterpretRule,
     colorHint,
     guardRails,
   ].filter(Boolean).join('\n');

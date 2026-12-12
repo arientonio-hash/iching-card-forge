@@ -41,7 +41,7 @@ Before invoking ANY image-generation engine on a new deck or new style:
    - Verify `ART_BIBLE.md` exists and Phase 0 is approved `[x]`. Inherit its exact 5-dimension style rules, color restraint, dynamic `frameSpec`, unified card-back DNA, and taboo list.
 2. **Mandatory Lookup 1 — Local Static 64-Hexagram Knowledge Base（必查本地静态易理知识库，保底线）**:
    - Run `node scripts/forge.js query <hexId|name> --mode all`.
-   - Extract and ground the prompt in verified facts: exact upper/lower trigrams (`上X下Y`), bottom-to-top 6-line code, Five Elements interaction (`elementRelation`), classical quote, and cross-theme motif anchors (`brief.motifs`).
+   - Extract and ground the prompt in verified facts: exact upper/lower trigrams (`上X下Y`), bottom-to-top 6-line code, Five Elements interaction (`elementRelation`), classical quote, and pure objective imagery keywords (`brief.keywords` & `brief.imageryDimensions`).
    - **Local Math Authority**: Never guess trigram pairings, hexagram order, or moving-line transitions from memory, and never let noisy web posts override the verified 64-hexagram / 384-transition math in `knowledge/iching_64.json`.
 
 3. **Mandatory Lookup 2 — Automatic Verified Web Research & Style Compilation（自动联网查找正确资料，拓上限）**:
@@ -61,10 +61,11 @@ Before invoking ANY image-generation engine on a new deck or new style:
    - Run `node scripts/forge.js compose ... --manifest <deck.json>` (or inspect `<deck.json>`).
    - If a card with the same `(hexId, themeId, styleId)` is marked `"locked": true`, **STOP** and do NOT regenerate unless the user explicitly asks to replace it.
 
-5. **Mandatory Guardrails — Decoupled Full-Bleed Art Contract（必带画面解耦铁律）**:
+5. **Mandatory Guardrails — Decoupled Full-Bleed Art & Cross-Style Native Reinterpretation（必带画面解耦与跨风格原生重塑铁律）**:
    - Every card-front prompt **MUST** explicitly forbid: in-image text, calligraphy, numbers, hardcoded card borders, 6-Yao lines, and watermarks (`3:4 竖版满出血构图、无文字、无数字、无死边框、无六爻线、无水印`).
    - Why: accurate hexagram names, upper/lower trigram badges, and live 6-Yao moving-line bars are rendered dynamically by the parametric SVG frame layer.
-   - When generating parallel style suites for the same hexagram, always use fresh `t2i` (never cross-style `i2i` filter swaps). For human characters, default to tasteful, modest couture unless the user specifies otherwise.
+   - **Cross-Style Native Reinterpretation（严禁跨风格复用固定动作与配饰）**: `iching_64.json` intentionally stores **ZERO hardcoded poses, outfits, crowns, or fixed props**. When creating multiple styles for the same hexagram (e.g., `No.01 乾为天` in two different styles), you **MUST** natively re-invent the subject's **pose, camera angle, attire/vessel, headgear/accessories, and visual metaphor** from each style's own era, culture, and `ART_BIBLE.md` — **NEVER copy-paste the same crown, handheld prop, or silhouette across styles!**
+   - Always use fresh `t2i` across different style suites (never cross-style `i2i` filter swaps). For human characters, default to tasteful, modest attire unless the user specifies otherwise.
 
 6. **Mandatory Companion Spec — Dynamic Frame & Unified Card Back（必配同风格动态边框 + 统一牌背）**:
    - **Dynamic Frame (`frameSpec`)**: Derive a bespoke `frameSpec` JSON (`shape`, `borderStyle`, `primaryColor`, `secondaryColor`, `plateTone`, `cornerMotif`, `fontStyle`, `topEmblem`) tailored specifically to this card's **visual style AND hexagram content** — do NOT force every deck into one fixed frame template.
