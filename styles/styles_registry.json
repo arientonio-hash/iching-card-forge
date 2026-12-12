@@ -1,0 +1,128 @@
+{
+  "schemaVersion": "1.0.0",
+  "philosophy": "风格是每次创作自由探索的变量，绝非固定枷锁。支持自然语言按「5 维风格编译器」即时创造新风格，也支持从下方示范种子库检索、混搭或替换。",
+  "compilerDimensions": {
+    "1_medium": "基底材质与媒介（如：哑光黑卡铜版蚀刻、官窑瓷釉、厚涂亚麻布油画、复古胶片摄影、木刻漆画、像素艺术）",
+    "2_palette": "色彩结构与留白比例（如：大片留白 + 仅 1~2 处点彩 / 伦勃朗明暗低饱和 / 高饱和四色平涂）",
+    "3_composition": "镜头构图与主体占比（如：居中对称图腾 / 动态 S 形构图 / 超现实广角透视）",
+    "4_linework": "线条、笔触与光影肌理（如：极细金属线雕 / 书法炭墨白描 / 粗粝油画刮刀厚涂 / 颗粒胶片柔光）",
+    "5_finish": "配套 SVG 卡框、全息闪膜档位与牌背（frame + defaultFoil + defaultBack）"
+  },
+  "styles": [
+    {
+      "id": "blackgold-engraving",
+      "name": "玄黑烫金 · 铜版线雕版画",
+      "tags": ["黑金", "玄黑", "烫金", "线雕", "版画", "极简", "暗黑", "奢华", "blackgold", "engraving"],
+      "medium": "纯哑光深邃玄黑背景大面积极简留白，精细金属鎏金铜版线雕与蚀刻线条",
+      "palette": "哑光纯黑 + 金属鎏金线条，全图极度克制，仅在核心意象处保留 1~2 处通透点彩（呼应本卦上下卦色相）",
+      "composition": "主体优雅居中、四周留足呼吸黑边，画幅顶部留白处带一道极细鎏金天文弧线与一颗四角星芒",
+      "linework": "线条细密如发丝与古籍铜版刻线，拒绝廉价塑料 3D 光晕",
+      "frame": "blackgold",
+      "defaultFoil": "gold",
+      "defaultBack": "bronze-tortoise"
+    },
+    {
+      "id": "qinghua-porcelain",
+      "name": "青花釉里红 · 官窑瓷韵",
+      "tags": ["青花", "青花瓷", "釉里红", "月白", "素雅", "极简", "国风", "瓷器", "qinghua", "porcelain"],
+      "medium": "温润微光月白景德镇官窑瓷釉背景大面积空灵留白",
+      "palette": "仅以浓淡相宜的苏麻离青花钴蓝为主色，全图仅在最高光意象处点染一抹珍贵「釉里红」朱砂",
+      "composition": "清雅留白构图，画面纹饰自然融入青花缠枝莲与海水江崖纹",
+      "linework": "细腻工笔线描结合釉面通透晕染，零杂色背景",
+      "frame": "qinghua",
+      "defaultFoil": "matte",
+      "defaultBack": "ivory-jade"
+    },
+    {
+      "id": "ricepaper-baimiao",
+      "name": "朱砂墨线 · 古宣白描",
+      "tags": ["白描", "宣纸", "水墨", "朱砂", "极简", "仙气", "国画", "ink", "baimiao"],
+      "medium": "泛暖微纹理米白古宣纸背景大面积空灵留白",
+      "palette": "炭墨白描为主，仅以大面积飞扬的一抹正朱砂红与克制点缀的碎淡金箔提亮视觉中心",
+      "composition": "极具动态张力的 S 形留白构图，呼吸感极强",
+      "linework": "富有书法笔锋张力的细劲游丝炭墨白描线条，无繁杂发光特效",
+      "frame": "baimiao",
+      "defaultFoil": "matte",
+      "defaultBack": "ivory-jade"
+    },
+    {
+      "id": "oriental-lacquer",
+      "name": "东方漆画 · 极简撞色版画",
+      "tags": ["漆画", "木刻", "版画", "国潮", "撞色", "平面", "黑帝斯", "lacquer", "woodblock"],
+      "medium": "现代国潮东方大漆与木刻版画风格，锋利平面色块与微妙漆面微颗粒肌理",
+      "palette": "仅用四种高度统一的典藏色（哑光玄黑、深邃靛青、正朱砂红、复古鎏金）平涂撞色",
+      "composition": "强几何对称或分屏张力构图，如独立游戏收藏版艺术设定集封面",
+      "linework": "锐利干脆的轮廓剪影与金色描边，拒绝廉价柔和渐变",
+      "frame": "lacquer",
+      "defaultFoil": "gold",
+      "defaultBack": "bronze-tortoise"
+    },
+    {
+      "id": "cloisonne-enamel",
+      "name": "高定鎏金珐琅 · 宝相琉璃",
+      "tags": ["珐琅", "景泰蓝", "鎏金", "华丽", "SSR", "二次元", "高定", "cloisonne"],
+      "medium": "顶级商业收藏卡牌质感，景泰蓝掐丝珐琅釉面硬质纹理与半透明琉璃轻纱",
+      "palette": "深邃玄夜底色衬托高饱和宝石釉色（钴蓝、珊瑚红、象牙白与立体鎏金掐丝）",
+      "composition": "主体居中立体感强，背后悬浮宏大景泰蓝鎏金宝相光轮",
+      "linework": "精细半厚涂光影与清晰金属掐丝高光边缘",
+      "frame": "cloisonne",
+      "defaultFoil": "cosmos",
+      "defaultBack": "cloisonne-astrolabe"
+    },
+    {
+      "id": "dunhuang-mineral",
+      "name": "敦煌岩彩 · 撕金箔重彩",
+      "tags": ["敦煌", "岩彩", "金箔", "重彩", "壁画", "SP", "国风", "dunhuang"],
+      "medium": "天然矿物岩彩颜料粗颗粒肌理叠加不规则斑驳撕裂古金箔",
+      "palette": "石青、石绿、朱砂、赭石、土金的盛唐壁画高级低明度浓烈配色",
+      "composition": "盛唐飞天律动构图，飘带与曼陀罗法轮形成流动气韵",
+      "linework": "精致铁线描勾勒细节，彻底拒绝光滑塑料质感",
+      "frame": "dunhuang",
+      "defaultFoil": "gold",
+      "defaultBack": "dunhuang-caisson"
+    },
+    {
+      "id": "classical-oil",
+      "name": "古典明暗 · 厚涂油画",
+      "tags": ["油画", "古典", "厚涂", "伦勃朗", "巴洛克", "博物馆", "oil", "painting"],
+      "medium": "博物馆级古典亚麻布厚涂油画（Impasto Oil Painting），可见真实油彩笔触与画布肌理",
+      "palette": "戏剧化伦勃朗明暗对照法（Chiaroscuro），深沉暗棕/普鲁士蓝暗部与暖金/朱红戏剧主光",
+      "composition": "史诗感单束顶光或侧逆光聚焦主视觉，极具神圣叙事张力",
+      "linework": "奔放与精细并存的油画刮刀与猪鬃刷笔触，边缘自然虚实融合",
+      "frame": "dunhuang",
+      "defaultFoil": "matte",
+      "defaultBack": "cloisonne-astrolabe"
+    },
+    {
+      "id": "dreamcore-liminal",
+      "name": "千禧梦核 · 柔焦胶片阈限",
+      "tags": ["梦核", "胶片", "阈限", "超现实", "Y2K", "微光", "朦胧", "dreamcore", "film"],
+      "medium": "90年代末至千禧年 35mm 复古彩色胶片与轻微 VHS 柔光颗粒，真实光影但空间逻辑超现实",
+      "palette": "空灵清冷的池水青、淡粉紫黄昏、过曝暖白荧光与柔和霓虹折射",
+      "composition": "极具深度的对称走廊、静止水面镜面反射或悬浮几何建筑，强调安静、失重与似曾相识感",
+      "linework": "柔焦光晕（Bloom）与细腻胶片颗粒，无锐利漫画描边",
+      "frame": "astral",
+      "defaultFoil": "rainbow",
+      "defaultBack": "astral-armillary"
+    },
+    {
+      "id": "minimal-flat-poster",
+      "name": "现代极简 · 艺术海报平面",
+      "tags": ["极简", "现代", "平面", "海报", "包豪斯", "国潮", "插画", "minimal", "flat"],
+      "medium": "微颗粒象牙白高级艺术纸，现代国际设计奖级矢量扁平插画质感",
+      "palette": "极度克制的三色方案（象牙纸白 + 本卦上下卦双主色 + 极少淡金点缀）",
+      "composition": "黄金比例几何留白、强负空间利用与利落主视觉图形",
+      "linework": "干净克制的平面色块与极细几何辅助线，零多余光污染",
+      "frame": "baimiao",
+      "defaultFoil": "matte",
+      "defaultBack": "ivory-jade"
+    }
+  ],
+  "cardBacks": [
+    { "id": "bronze-tortoise", "name": "殷墟青铜龟甲灼金", "tone": "dark", "accent": "#E0B64F", "desc": "青铜龙纹与琥珀灼裂龟甲，绝配黑金/漆画/古器套系" },
+    { "id": "cloisonne-astrolabe", "name": "掐丝玄漆星盘", "tone": "dark", "accent": "#DFC074", "desc": "玄漆天圆地方浑天星盘与景泰蓝宝石，绝配珐琅/油画/黑金" },
+    { "id": "dunhuang-caisson", "name": "敦煌藻井撕金箔", "tone": "dark", "accent": "#D4A940", "desc": "莫高窟藻井宝相花与撕裂古金箔，绝配敦煌岩彩" },
+    { "id": "astral-armillary", "name": "星渊流光浑天仪", "tone": "dark", "accent": "#8FD8FF", "desc": "深空星云与银金浑天星环，绝配梦核/奇幻/赛博风" },
+    { "id": "ivory-jade", "name": "月白鎏金螺钿玉璧", "tone": "light", "accent": "#C9A24E", "desc": "温润月白丝绢与螺钿玉璧，绝配青花/宣纸白描/极简白底" }
+  ]
+}

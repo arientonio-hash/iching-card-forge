@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iching-card-forge/schemas/deck.schema.json",
+  "title": "I-Ching Card Forge Deck Manifest",
+  "description": "Standard AI-to-AI and game-engine interoperable deck manifest with anti-duplicate lock tracking, decoupled theme/style IDs, holographic foil & frame metadata.",
+  "type": "object",
+  "required": ["schemaVersion", "deckId", "title", "cards"],
+  "properties": {
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "deckId": { "type": "string", "pattern": "^[a-z0-9-_]+$" },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "defaultBack": { "type": "string" },
+    "defaultFoil": { "type": "string", "enum": ["matte", "cosmos", "gold", "rainbow", "alt-parallax"] },
+    "exportProfile": {
+      "type": "object",
+      "properties": {
+        "aspectRatio": { "type": "string", "default": "5:7" },
+        "recommendedResolution": { "type": "string", "default": "1000x1400" },
+        "targets": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["showcase", "game-layered", "prompt-pack"] }
+        }
+      }
+    },
+    "cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["uid", "hexId", "themeId", "styleId", "locked"],
+        "properties": {
+          "uid": { "type": "string", "description": "Unique card instance ID (e.g. hex63_dreamcore_liminal)" },
+          "hexId": { "type": "integer", "minimum": 1, "maximum": 64 },
+          "themeId": { "type": "string" },
+          "styleId": { "type": "string" },
+          "title": { "type": "string" },
+          "subtitle": { "type": "string" },
+          "image": { "type": "string", "description": "Relative or URL path to generated artwork; omit or leave empty to render procedural SVG preview." },
+          "frame": { "type": "string", "enum": ["blackgold", "qinghua", "baimiao", "lacquer", "astral", "cloisonne", "dunhuang"] },
+          "foil": { "type": "string", "enum": ["matte", "cosmos", "gold", "rainbow", "alt-parallax"] },
+          "back": { "type": "string" },
+          "rarity": { "type": "string", "enum": ["N", "R", "SR", "SSR", "SP", "ALT"] },
+          "prompt": { "type": "string" },
+          "engine": { "type": "string" },
+          "locked": { "type": "boolean", "description": "When true, forge CLI and agents MUST NOT regenerate or overwrite this card." },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}
